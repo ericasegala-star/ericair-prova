@@ -1656,6 +1656,17 @@
   }
   /* Versione neutra: voci con materiale di terzi nascoste */
   .notes-banner:has(#ostwaldEntry), .notes-banner:has(#catalogoHpEntry), .notes-banner:has(#blankSheetEntry) { display: none !important; }
+  /* Fatture caricate (Magazzino): elenco delle fatture importate, con righe e file originale */
+  .mag-fatture-card { width: min(760px, 100%); }
+  .mag-fatture-search { width: 100%; box-sizing: border-box; padding: 10px 12px; margin: 6px 0 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); font: inherit; }
+  .mag-fatture-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .mag-fatture-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-soft); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .mag-fatture-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .mag-fatture-table td.num { text-align: right; white-space: nowrap; }
+  .mag-fatture-empty { color: var(--ink-soft); }
+  .mag-fatture-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .mag-fatture-meta { margin: 4px 0 10px; color: var(--ink-soft); font-size: 14px; }
+  .mag-fatture-warn { background: #FFF4E0; border-left: 4px solid #D9A441; padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: 14px; color: #5B4310; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1994,6 +2005,14 @@
   </div>
 </div>
 
+<div class="settings-modal" id="magFattureModal" hidden>
+  <div class="settings-card mag-fatture-card">
+    <button type="button" class="settings-close" id="magFattureClose" aria-label="Close">×</button>
+    <h2 data-it="Fatture caricate">Uploaded invoices</h2>
+    <div id="magFattureBody"></div>
+  </div>
+</div>
+
 <div class="settings-modal" id="magStatsModal" hidden>
   <div class="settings-card mag-stats-card">
     <button type="button" class="settings-close" id="magStatsClose" aria-label="Close" data-i18n-aria="ui.close" data-it-aria-label="Chiudi">×</button>
@@ -2113,7 +2132,7 @@
   }
   function I(it, en) { return linguaCorrente() === 'it' ? it : en; }
   const __T0 = performance.now(); const __marks = {};
-  const APP_BUILD = "2026-11-17.237-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
+  const APP_BUILD = "2026-12-02.238-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
   const STORAGE_KEY = "schedario-colore:clienti"; // usata solo per leggere, una volta sola, eventuali dati rimasti da una versione precedente
 
   // --- Schermata "Chi sei?" -----------------------------------------------------
@@ -2727,6 +2746,7 @@
       magazzinoCache.prodotti = (doc.exists && doc.data() && doc.data().prodotti) || [];
       magazzinoCache.storicoRiordini = (doc.exists && doc.data() && doc.data().storicoRiordini) || [];
       magazzinoCache.fornitori = (doc.exists && doc.data() && doc.data().fornitori) || [];
+      caricaFattureDalDb();
       hideStorageError();
       if (viewingMagazzino) renderSheet();
       if (viewingSearchApp) renderSearchAppResults();
@@ -7683,6 +7703,7 @@
           </div>
           <div class="mag-head-actions">
             <button class="ghost small" id="magazzinoImportBtn">${t('mag.importaFattura', I("Importa da fattura", "Import from invoice"))}</button>
+            <button class="ghost small" id="magazzinoFattureBtn">${I("Fatture caricate", "Uploaded invoices")}</button>
             <button class="ghost small" id="magazzinoPdfBtn">${t('mag.scaricaPdf', I("Scarica PDF", "Download PDF"))}</button>
             <button class="ghost small" id="magazzinoExcelBtn">${t('mag.scaricaExcel', I("Scarica Excel", "Download Excel"))}</button>
             <button class="ghost small" id="magazzinoStatsBtn">${t('mag.statistiche', I("Statistiche riordini", "Reorder statistics"))}</button>
@@ -8703,6 +8724,8 @@
 
     const importBtn = document.getElementById('magazzinoImportBtn');
     if (importBtn) importBtn.addEventListener('click', openMagImportModal);
+    const fattureBtn = document.getElementById('magazzinoFattureBtn');
+    if (fattureBtn) fattureBtn.addEventListener('click', openMagFattureModal);
 
     const bizPlanBtn = document.getElementById('businessPlanBtn');
     if (bizPlanBtn) bizPlanBtn.addEventListener('click', openBusinessPlanModal);
@@ -9508,6 +9531,7 @@
   }
 
   // --- Stato e interfaccia della finestra di importazione ---
+  let magImportFatture = [];
   let magImportRighe = []; // righe di TUTTE le fatture scelte insieme, ciascuna con la propria fornitore/numero/data
 
   function normMagNome(s) { return (s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
@@ -9539,10 +9563,108 @@
     return fuse;
   }
 
+  // ---- Fatture caricate (Erica, 2/12): ogni fattura importata si conserva (righe + file originale),
+  // così si può rivedere e riscaricare. Una collezione a parte, per non appesantire il magazzino:
+  // "app/magazzino/fatture/<id>" (riepilogo leggero) e "app/magazzino/fattureXml/<id>" (file XML). ----
+  const FATTURE_COL = 'app/magazzino/fatture', FATTURE_XML_COL = 'app/magazzino/fattureXml';
+  let fattureCache = null; // null = non ancora letto
+  function chiaveFattura(f) { return [(f.fornitore || '').trim().toLowerCase(), String(f.numero || '').trim(), String(f.data || '').slice(0, 10)].join('|'); }
+  function dataItaFattura(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || '—'); }
+  function dataItaMs(ms) { if (!ms) return '—'; const d = new Date(ms), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear(); }
+  function caricaFattureDalDb() {
+    if (!db) return Promise.resolve([]);
+    return db.collection(FATTURE_COL).get().then(snap => { fattureCache = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); return fattureCache; })
+      .catch(() => { fattureCache = fattureCache || []; return fattureCache; });
+  }
+  async function salvaFattureImportate() {
+    if (!db || !magImportFatture.length) return;
+    const lista = magImportFatture; magImportFatture = [];
+    for (const f of lista) {
+      if ((fattureCache || []).some(x => chiaveFattura(x) === chiaveFattura(f))) continue; // già conservata
+      const id = uid();
+      const conXml = !!f.xml && f.xml.length < 900000;
+      const rec = {
+        fornitore: f.fornitore || '', numero: f.numero || '', data: /^\d{4}-\d{2}-\d{2}/.test(f.data || '') ? f.data.slice(0, 10) : (f.data || ''),
+        nomeFile: f.nomeFile || '', caricataIl: Date.now(), conXml,
+        righe: (f.righe || []).map(r => ({ descrizione: r.descrizione || '', quantita: r.quantita != null ? r.quantita : 0, prezzoUnitario: r.prezzoUnitario != null ? r.prezzoUnitario : null }))
+      };
+      try {
+        await db.doc(FATTURE_COL + '/' + id).set(rec);
+        if (conXml) await db.doc(FATTURE_XML_COL + '/' + id).set({ xml: f.xml });
+        (fattureCache = fattureCache || []).push(Object.assign({ id }, rec));
+      } catch (e) { /* la fattura non è stata conservata: l'importazione dei prodotti è comunque fatta */ }
+    }
+  }
+  function avvisoFattureDoppie() {
+    const doppie = (magImportFatture || []).filter(f => (fattureCache || []).some(x => chiaveFattura(x) === chiaveFattura(f)));
+    if (!doppie.length) return '';
+    const elenco = doppie.map(f => { const x = fattureCache.find(y => chiaveFattura(y) === chiaveFattura(f)); return escapeHtml((f.fornitore || '—') + (f.numero ? ' n. ' + f.numero : '')) + I(' (già caricata il ',' (already uploaded on ') + dataItaMs(x && x.caricataIl) + ')'; }).join('; ');
+    return '<p class="mag-fatture-warn">'+I('⚠ Attenzione: ','⚠ Warning: ')+'' + I(doppie.length > 1 ? 'queste fatture risultano già caricate' : 'questa fattura risulta già caricata', doppie.length > 1 ? 'these invoices were already uploaded' : 'this invoice was already uploaded') + ': ' + elenco + '. ' + I('Se le importi di nuovo, le quantità si sommano un\'altra volta.','If you import them again, quantities are added once more.') + '</p>';
+  }
+  let magFattureVista = { dettaglio: null, cerca: '' };
+  function openMagFattureModal() {
+    const modal = document.getElementById('magFattureModal'); if (!modal) return;
+    magFattureVista = { dettaglio: null, cerca: '' };
+    modal.hidden = false;
+    renderMagFatture();
+    caricaFattureDalDb().then(() => { if (!modal.hidden) renderMagFatture(); });
+  }
+  function closeMagFattureModal() { const m = document.getElementById('magFattureModal'); if (m) m.hidden = true; }
+  function renderMagFatture() {
+    const body = document.getElementById('magFattureBody'); if (!body) return;
+    if (fattureCache === null) { body.innerHTML = '<p class="hint">'+I('Carico le fatture…','Loading invoices…')+'</p>'; return; }
+    const det = magFattureVista.dettaglio && fattureCache.find(f => f.id === magFattureVista.dettaglio);
+    if (det) {
+      const righe = (det.righe || []).map(r => '<tr><td>' + escapeHtml(r.descrizione) + '</td><td class="num">' + (r.quantita != null ? r.quantita : '') + '</td><td class="num">' + (r.prezzoUnitario != null ? Number(r.prezzoUnitario).toFixed(2).replace('.', ',') + ' €' : '—') + '</td></tr>').join('');
+      body.innerHTML = '<p><button type="button" class="ghost small" id="magFattureIndietro">'+I('← Tutte le fatture','← All invoices')+'</button></p>' +
+        '<h3 style="margin:6px 0 2px">' + escapeHtml(det.fornitore || '—') + '</h3>' +
+        '<p class="mag-fatture-meta">' + (det.numero ? I('Fattura n. ','Invoice no. ') + escapeHtml(det.numero) + ' · ' : '') + I('del ','dated ') + dataItaFattura(det.data) + I(' · caricata il ',' · uploaded on ') + dataItaMs(det.caricataIl) + (det.nomeFile ? ' · file ' + escapeHtml(det.nomeFile) : '') + '</p>' +
+        '<table class="mag-fatture-table"><thead><tr><th>'+I('Prodotto','Product')+'</th><th class="num" style="text-align:right">'+I('Quantità','Quantity')+'</th><th class="num" style="text-align:right">'+I('Prezzo','Price')+'</th></tr></thead><tbody>' + righe + '</tbody></table>' +
+        '<p class="hint">'+I('Le righe sono come erano scritte nella fattura. Il prezzo è quello scontato, se c\'era uno sconto.','Lines are as written on the invoice. The price is the discounted one, if there was a discount.')+'</p>' +
+        '<div class="mag-fatture-actions">' + (det.conXml ? '<button type="button" class="primary small" id="magFattureScarica">'+I('Scarica il file della fattura (XML)','Download the invoice file (XML)')+'</button>' : '') +
+        '<button type="button" class="ghost small" id="magFattureElimina">'+I('Togli dall\'elenco','Remove from list')+'</button></div>';
+      document.getElementById('magFattureIndietro').addEventListener('click', () => { magFattureVista.dettaglio = null; renderMagFatture(); });
+      const sc = document.getElementById('magFattureScarica');
+      if (sc) sc.addEventListener('click', async () => {
+        try {
+          const d = await db.doc(FATTURE_XML_COL + '/' + det.id).get();
+          const xml = d.exists && d.data() && d.data().xml;
+          if (!xml) { notifyTop(I('Il file di questa fattura non è disponibile.','The file for this invoice is not available.'), true); return; }
+          const nome = ('fattura-' + (det.fornitore || 'fornitore') + '-' + (det.numero || det.id)).replace(/[^\w.-]+/g, '_') + '.xml';
+          await saveBlobAsFile(new Blob([xml], { type: 'application/xml' }), nome);
+        } catch (e) { notifyTop(I('Non sono riuscita a scaricare il file. Riprova.','Couldn’t download the file. Try again.'), true); }
+      });
+      document.getElementById('magFattureElimina').addEventListener('click', async () => {
+        if (!window.confirm(I('Togliere questa fattura dall\'elenco? I prodotti e le quantità del magazzino NON cambiano: sparisce solo la fattura conservata.','Remove this invoice from the list? Products and stock quantities do NOT change: only the stored invoice goes away.'))) return;
+        try { await db.doc(FATTURE_COL + '/' + det.id).delete(); await db.doc(FATTURE_XML_COL + '/' + det.id).delete(); } catch (e) {}
+        fattureCache = fattureCache.filter(f => f.id !== det.id); magFattureVista.dettaglio = null; renderMagFatture();
+      });
+      return;
+    }
+    if (!fattureCache.length) {
+      body.innerHTML = '<p class="mag-fatture-empty">'+I('Nessuna fattura conservata ancora. Da ora ogni fattura che importi si salva qui, e puoi rivederla o riscaricarla quando vuoi.','No invoices stored yet. From now on every invoice you import is saved here, and you can review or download it again any time.')+'</p><p class="hint">'+I('Le fatture importate prima di oggi non erano state conservate.','Invoices imported before today were not stored.')+'</p>';
+      return;
+    }
+    const q = (magFattureVista.cerca || '').trim().toLowerCase();
+    const lista = fattureCache.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || (b.caricataIl || 0) - (a.caricataIl || 0))
+      .filter(f => !q || ((f.fornitore || '') + ' ' + (f.numero || '') + ' ' + dataItaFattura(f.data)).toLowerCase().includes(q));
+    body.innerHTML = '<input type="search" class="mag-fatture-search" id="magFattureCerca" placeholder="'+I('Cerca per fornitore, numero o data','Search by supplier, number or date')+'" value="' + escapeHtml(magFattureVista.cerca || '') + '">' +
+      (lista.length ? '<table class="mag-fatture-table"><thead><tr><th>'+I('Data','Date')+'</th><th>'+I('Fornitore','Supplier')+'</th><th>'+I('N.','No.')+'</th><th style="text-align:right">'+I('Righe','Lines')+'</th><th></th></tr></thead><tbody>' +
+        lista.map(f => '<tr><td>' + dataItaFattura(f.data) + '</td><td>' + escapeHtml(f.fornitore || '—') + '</td><td>' + escapeHtml(f.numero || '') + '</td><td class="num">' + (f.righe || []).length + '</td><td class="num"><button type="button" class="ghost small mag-fatture-apri" data-id="' + f.id + '">'+I('Apri','Open')+'</button></td></tr>').join('') + '</tbody></table>'
+        : '<p class="mag-fatture-empty">'+I('Nessuna fattura corrisponde alla ricerca.','No invoice matches the search.')+'</p>') +
+      '<p class="hint">' + fattureCache.length + I(fattureCache.length === 1 ? ' fattura conservata' : ' fatture conservate', fattureCache.length === 1 ? ' invoice stored' : ' invoices stored') + '. ' + I('Quelle importate prima di oggi non erano state salvate.','Those imported before today were not saved.') + '</p>';
+    const inp = document.getElementById('magFattureCerca');
+    inp.addEventListener('input', () => { magFattureVista.cerca = inp.value; const pos = inp.selectionStart; renderMagFatture(); const n = document.getElementById('magFattureCerca'); n.focus(); n.setSelectionRange(pos, pos); });
+    body.querySelectorAll('.mag-fatture-apri').forEach(b => b.addEventListener('click', () => { magFattureVista.dettaglio = b.dataset.id; renderMagFatture(); }));
+  }
+  document.getElementById('magFattureClose').addEventListener('click', closeMagFattureModal);
+  document.getElementById('magFattureModal').addEventListener('click', e => { if (e.target.id === 'magFattureModal') closeMagFattureModal(); });
+
   function openMagImportModal() {
     const modal = document.getElementById('magImportModal');
     if (!modal) return;
     magImportRighe = [];
+    magImportFatture = [];
     const fileInput = document.getElementById('magImportFileInput');
     if (fileInput) fileInput.value = '';
     showMagImportError('');
@@ -9606,7 +9728,7 @@
         if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
       }
       const parsed = parseFatturaPaXml(text);
-      return { ok: true, nomeFile: file.name, fornitore: parsed.fornitore, numero: parsed.numero, data: parsed.data, righe: parsed.righe };
+      return { ok: true, nomeFile: file.name, fornitore: parsed.fornitore, numero: parsed.numero, data: parsed.data, righe: parsed.righe, xml: text };
     } catch (e) {
       return { ok: false, nomeFile: file.name, errore: I("Non sono riuscita a leggere questo file. Controlla che sia la fattura elettronica (XML o .p7m) e riprova.", "Couldn’t read this file. Check that it is the electronic invoice (XML or .p7m) and try again.") };
     }
@@ -9629,6 +9751,7 @@
       });
     });
     magImportRighe = fondiRigheImportDuplicate(righeRaccolte);
+    magImportFatture = riusciti.map(r => ({ nomeFile: r.nomeFile, fornitore: r.fornitore, numero: r.numero, data: r.data, righe: r.righe, xml: r.xml }));
     if (falliti.length) {
       showMagImportError(falliti.map(f => f.nomeFile + I(": non letto", ": not read")).join(' · '));
     }
@@ -9705,6 +9828,7 @@
     // Tasti per spuntare / togliere la spunta a tutte le righe in un colpo solo
     const wrapTab = reviewEl.querySelector('.mag-import-table-wrap');
     if (wrapTab) {
+      wrapTab.insertAdjacentHTML('beforebegin', avvisoFattureDoppie());
       wrapTab.insertAdjacentHTML('beforebegin', `<div class="mag-import-selezione" style="display:flex; gap:8px; margin:0 0 10px;"><button type="button" class="ghost small" id="magImportSelTutto">${I('Seleziona tutto', 'Select all')}</button><button type="button" class="ghost small" id="magImportDeselTutto">${I('Deseleziona tutto', 'Deselect all')}</button></div>`);
       const impostaTutte = (val) => reviewEl.querySelectorAll('.mag-import-row').forEach(row => {
         const c = row.querySelector('.mag-import-check'); c.checked = val; row.classList.toggle('mag-import-row-off', !val);
@@ -9821,6 +9945,7 @@
       }
     });
     saveMagazzino();
+    if (nuovi + aggiornati > 0) salvaFattureImportate();
     closeMagImportModal();
     if (viewingMagazzino) renderSheet();
     const msg = I("Importazione completata: ", "Import completed: ") + nuovi + ' nuovi, ' + aggiornati + ' aggiornati.';
@@ -11915,6 +12040,8 @@
     if (agendaApptModalEl && !agendaApptModalEl.hidden && e.key === 'Escape') { closeAgendaApptModal(); return; }
     const magImportModalEl = document.getElementById('magImportModal');
     if (magImportModalEl && !magImportModalEl.hidden && e.key === 'Escape') { closeMagImportModal(); return; }
+    const magFattureModalEl = document.getElementById('magFattureModal');
+    if (magFattureModalEl && !magFattureModalEl.hidden && e.key === 'Escape') { closeMagFattureModal(); return; }
     const magStatsModalEl = document.getElementById('magStatsModal');
     if (magStatsModalEl && !magStatsModalEl.hidden && e.key === 'Escape') { closeMagazzinoStatsModal(); return; }
     const catalogoViewerModalEl = document.getElementById('catalogoViewerModal');
