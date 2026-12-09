@@ -1461,6 +1461,13 @@
      insieme: il campo numerico può essere più corto di quello del nome. */
   .magazzino-bulk-qtymin input { width: 100px; }
   .mag-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* Menu del Magazzino (Erica, 9/12): le voci stanno in un menu a tendina invece che tutte in fila. */
+  .mag-menu { position: relative; }
+  .mag-menu-panel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 60; min-width: 230px; max-width: 90vw; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 28px rgba(0,0,0,.16); padding: 6px; }
+  .mag-menu-panel[hidden] { display: none; }
+  .mag-menu-group { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); padding: 8px 10px 3px; }
+  .mag-menu-item { display: block; width: 100%; text-align: left; background: none; border: none; border-radius: 8px; padding: 10px 10px; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+  .mag-menu-item:hover, .mag-menu-item:focus-visible { background: var(--paper); }
   /* Filtri Tipo/Fornitore, sopra la ricerca: stessa logica dei gruppi del PDF, ma selezionabile. */
   .magazzino-filtri { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
   .magazzino-filtro-field { min-width: 180px; flex: 1; margin-bottom: 0; }
@@ -2132,7 +2139,7 @@
   }
   function I(it, en) { return linguaCorrente() === 'it' ? it : en; }
   const __T0 = performance.now(); const __marks = {};
-  const APP_BUILD = "2026-12-02.238-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
+  const APP_BUILD = "2026-12-09.239-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
   const STORAGE_KEY = "schedario-colore:clienti"; // usata solo per leggere, una volta sola, eventuali dati rimasti da una versione precedente
 
   // --- Schermata "Chi sei?" -----------------------------------------------------
@@ -7702,15 +7709,22 @@
             <div class="notes-title">${t('mag.titolo', I("Magazzino", "Inventory"))}</div>
           </div>
           <div class="mag-head-actions">
-            <button class="ghost small" id="magazzinoImportBtn">${t('mag.importaFattura', I("Importa da fattura", "Import from invoice"))}</button>
-            <button class="ghost small" id="magazzinoFattureBtn">${I("Fatture caricate", "Uploaded invoices")}</button>
-            <button class="ghost small" id="magazzinoPdfBtn">${t('mag.scaricaPdf', I("Scarica PDF", "Download PDF"))}</button>
-            <button class="ghost small" id="magazzinoExcelBtn">${t('mag.scaricaExcel', I("Scarica Excel", "Download Excel"))}</button>
-            <button class="ghost small" id="magazzinoStatsBtn">${t('mag.statistiche', I("Statistiche riordini", "Reorder statistics"))}</button>
-            <button class="ghost small" id="magazzinoRiordiniBtn">${t('mag.listaRiordini', I("Scarica lista riordini", "Download reorder list"))}</button>
-            <button class="ghost small" id="magazzinoFornitoriBtn">${t('mag.fornitori', I("Fornitori", "Suppliers"))}</button>
-            <!-- "Business Plan" nascosto per ora: il codice resta,
-                 così si può rimettere facilmente il tasto se dovesse servire di nuovo. -->
+            <div class="mag-menu" id="magMenu">
+              <button type="button" class="primary small" id="magMenuBtn" aria-haspopup="true" aria-expanded="false">☰ ${I("Menu", "Menu")} ▾</button>
+              <div class="mag-menu-panel" id="magMenuPanel" hidden>
+            <div class="mag-menu-group">${I("Fatture", "Invoices")}</div>
+            <button type="button" class="mag-menu-item" id="magazzinoImportBtn">${t('mag.importaFattura', I("Importa da fattura", "Import from invoice"))}</button>
+            <button type="button" class="mag-menu-item" id="magazzinoFattureBtn">${I("Fatture caricate", "Uploaded invoices")}</button>
+            <div class="mag-menu-group">${I("Scarica", "Download")}</div>
+            <button type="button" class="mag-menu-item" id="magazzinoPdfBtn">${t('mag.scaricaPdf', I("Scarica PDF", "Download PDF"))}</button>
+            <button type="button" class="mag-menu-item" id="magazzinoExcelBtn">${t('mag.scaricaExcel', I("Scarica Excel", "Download Excel"))}</button>
+            <button type="button" class="mag-menu-item" id="magazzinoRiordiniBtn">${t('mag.listaRiordini', I("Scarica lista riordini", "Download reorder list"))}</button>
+            <div class="mag-menu-group">${I("Altro", "More")}</div>
+            <button type="button" class="mag-menu-item" id="magazzinoStatsBtn">${t('mag.statistiche', I("Statistiche riordini", "Reorder statistics"))}</button>
+            <button type="button" class="mag-menu-item" id="magazzinoFornitoriBtn">${t('mag.fornitori', I("Fornitori", "Suppliers"))}</button>
+              </div>
+            </div>
+            <!-- "Business Plan" nascosto per ora: il codice resta, così si può rimettere il tasto se serve. -->
           </div>
         </div>
         <fieldset>
@@ -8385,6 +8399,19 @@
     el.style.color = isError ? '#A8433C' : 'var(--ok)';
     clearTimeout(magazzinoNotify._t);
     magazzinoNotify._t = setTimeout(() => { if (el) el.textContent = ''; }, 1800);
+  }
+
+  // Menu del Magazzino: si apre/chiude col tasto Menu; si chiude toccando una voce, fuori o con Esc.
+  if (!window.__magMenuBound) {
+    window.__magMenuBound = true;
+    const chiudiMagMenu = () => { const pn = document.getElementById('magMenuPanel'), bt = document.getElementById('magMenuBtn'); if (pn) pn.hidden = true; if (bt) bt.setAttribute('aria-expanded', 'false'); };
+    document.addEventListener('click', e => {
+      const bt = e.target.closest && e.target.closest('#magMenuBtn');
+      if (bt) { const pn = document.getElementById('magMenuPanel'); const apri = pn.hidden; pn.hidden = !apri; bt.setAttribute('aria-expanded', apri ? 'true' : 'false'); return; }
+      if (e.target.closest && e.target.closest('.mag-menu-item')) { setTimeout(chiudiMagMenu, 0); return; }
+      chiudiMagMenu();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiMagMenu(); });
   }
 
   function bindMagazzinoEvents() {
