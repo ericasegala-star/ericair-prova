@@ -85,6 +85,48 @@
   .cal-btn { font-family: inherit; font-size: 14px; padding: 9px 16px; background: var(--paper-raised); border: 1px solid var(--berry); color: var(--berry); border-radius: var(--radius); cursor: pointer; text-decoration: none; display: inline-block; }
   button.annulla { font-family: inherit; font-size: 13px; padding: 9px 12px; background: none; border: none; color: #A5483F; cursor: pointer; text-decoration: underline; }
   [hidden] { display: none !important; }
+/* Liquid Glass (Erica, 9/12): vetro trasparente, luce sul bordo, angoli morbidi. */
+:root { --radius: 16px; }
+body {
+  background-color: #F3EEEA;
+  background-image:
+    radial-gradient(circle at 8% 6%, rgba(122,59,86,.30) 0, rgba(122,59,86,0) 36%),
+    radial-gradient(circle at 96% 14%, rgba(120,200,235,.50) 0, rgba(120,200,235,0) 38%),
+    radial-gradient(circle at 4% 48%, rgba(140,215,185,.50) 0, rgba(140,215,185,0) 36%),
+    radial-gradient(circle at 98% 62%, rgba(232,170,130,.38) 0, rgba(232,170,130,0) 34%),
+    radial-gradient(circle at 20% 96%, rgba(130,205,235,.42) 0, rgba(130,205,235,0) 40%),
+    radial-gradient(circle at 88% 96%, rgba(150,220,190,.45) 0, rgba(150,220,190,0) 38%);
+  background-attachment: fixed;
+}
+.wrap {
+  background: linear-gradient(145deg, rgba(255,255,255,.62), rgba(255,255,255,.28));
+  -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+  border: 1px solid rgba(255,255,255,.65); border-radius: 30px;
+  box-shadow: 0 18px 50px rgba(122,59,86,.18), inset 0 1.5px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(255,255,255,.35);
+}
+select, input[type="date"], input[type="text"], input[type="tel"], textarea {
+  background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.75); border-radius: 16px;
+  box-shadow: inset 0 1px 2px rgba(122,59,86,.10), 0 1px 0 rgba(255,255,255,.7);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.op-btn, .slot-btn, button.secondary {
+  background: rgba(255,255,255,.5); border: 1px solid rgba(255,255,255,.8); border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(122,59,86,.10), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.op-btn.scelto, .slot-btn.scelto {
+  background: linear-gradient(180deg, rgba(150,70,105,.95), rgba(112,48,78,.95)); border-color: rgba(255,255,255,.35); color: #fff;
+  box-shadow: 0 4px 14px rgba(122,59,86,.35), inset 0 1px 0 rgba(255,255,255,.45);
+}
+button.primary {
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.35);
+  background: linear-gradient(180deg, rgba(150,70,105,.97), rgba(112,48,78,.97));
+  box-shadow: 0 8px 22px rgba(122,59,86,.35), inset 0 1.5px 0 rgba(255,255,255,.45);
+}
+.tua, .conferma, .errore { border-radius: 22px; background: rgba(255,255,255,.5); border: 1px solid rgba(255,255,255,.75); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 6px 20px rgba(122,59,86,.10); }
+.conferma { background: rgba(243,228,234,.6); }
+.errore { background: rgba(251,234,234,.7); }
+.contatti a { box-shadow: 0 6px 16px rgba(122,59,86,.3), inset 0 1px 0 rgba(255,255,255,.45); }
 </style>
 </head>
 <body>

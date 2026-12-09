@@ -2151,7 +2151,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   }
   function I(it, en) { return linguaCorrente() === 'it' ? it : en; }
   const __T0 = performance.now(); const __marks = {};
-  const APP_BUILD = "2026-12-09.241-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
+  const APP_BUILD = "2026-12-09.245-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
   const STORAGE_KEY = "schedario-colore:clienti"; // usata solo per leggere, una volta sola, eventuali dati rimasti da una versione precedente
 
   // --- Schermata "Chi sei?" -----------------------------------------------------
@@ -3970,8 +3970,9 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   let viewingNotes = false; // true quando il pannello principale mostra "Consigli di utilizzo" invece di una scheda cliente
   let viewingIspirazione = false; // true quando il pannello principale mostra "Ispirazione"
   let viewingMagazzino = false; // true quando il pannello principale mostra "Magazzino"
-  let viewingAnagrafica = false; // true quando il pannello principale mostra l'Anagrafica clienti
-  let viewingServizi = false; viewingAnagrafica = false; // true quando il pannello principale mostra "Crea servizio"
+  let viewingSalone = ''; // 'attesa' | 'compleanni' | 'incassi' quando il pannello mostra una di queste pagine
+  let viewingAnagrafica = false; viewingSalone = ''; // true quando il pannello principale mostra l'Anagrafica clienti
+  let viewingServizi = false; viewingAnagrafica = false; viewingSalone = ''; // true quando il pannello principale mostra "Crea servizio"
   let viewingAgenda = false; // true quando il pannello principale mostra "Agenda"
   let viewingSearchApp = false; // true quando il pannello principale mostra "Cerca nell'app"
   // Sezione "Tricologo": mostra SOLO Magazzino, Catalogo prodotti e Cerca nell'app — niente
@@ -4046,7 +4047,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = false;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingSearchApp = false;
     viewingBlankSheet = false;
@@ -5870,6 +5871,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingColorimetria = flagDaAttivare === 'colorimetria';
     viewingTricologia = flagDaAttivare === 'tricologia';
     viewingHome = false;
+    viewingSalone = '';
     closeMobileMenu();
     renderAll();
   }
@@ -7122,7 +7124,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     if (activeId) { const prev = getClient(activeId); if (prev) { commitVersion(prev); } }
     if (schedaNuovaId && schedaNuovaId !== id) schedaNuovaId = null;
     activeTricoId = id; triPrintMode = null;
-    viewingNotes = viewingIspirazione = viewingMagazzino = viewingServizi = viewingAnagrafica = viewingAgenda = viewingSearchApp = false;
+    viewingSalone = ''; viewingNotes = viewingIspirazione = viewingMagazzino = viewingServizi = viewingAnagrafica = viewingAgenda = viewingSearchApp = false;
     viewingBlankSheet = viewingOstwald = viewingCatalogoHp = viewingConsigliGenerici = viewingColorimetria = viewingTricologia = viewingSchedaGenerica = viewingHome = false;
     renderAll();
     if (id) loadClientFoto(id);
@@ -7190,7 +7192,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     const n = document.getElementById('tri-nome'); if (n) n.focus({ preventScroll: true });
   }
   function altraSezioneAperta() {
-    return viewingNotes || viewingIspirazione || viewingMagazzino || viewingServizi || viewingAnagrafica || viewingAgenda || viewingSearchApp || viewingBlankSheet || viewingOstwald || viewingCatalogoHp || viewingConsigliGenerici || viewingSchedaGenerica || viewingColorimetria || viewingTricologia || viewingHome;
+    return viewingSalone || viewingNotes || viewingIspirazione || viewingMagazzino || viewingServizi || viewingAnagrafica || viewingAgenda || viewingSearchApp || viewingBlankSheet || viewingOstwald || viewingCatalogoHp || viewingConsigliGenerici || viewingSchedaGenerica || viewingColorimetria || viewingTricologia || viewingHome;
   }
   function tricoChips(campo, opz, valori, multi) {
     return '<div class="tri-chips" data-tri-chips="' + campo + '" data-multi="' + (multi ? 1 : 0) + '">' + opz.map(([v, l]) => {
@@ -7436,7 +7438,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   }
   // Sezioni "a pagina intera" (come il Magazzino): niente elenco/menu a fianco, in alto il tasto "Indietro".
   function sezionePaginaIntera() {
-    return viewingNotes || viewingIspirazione || viewingMagazzino || viewingServizi || viewingAnagrafica || viewingSearchApp || viewingBlankSheet || viewingOstwald || viewingCatalogoHp || viewingConsigliGenerici || viewingSchedaGenerica || viewingColorimetria || viewingTricologia;
+    return viewingSalone || viewingNotes || viewingIspirazione || viewingMagazzino || viewingServizi || viewingAnagrafica || viewingSearchApp || viewingBlankSheet || viewingOstwald || viewingCatalogoHp || viewingConsigliGenerici || viewingSchedaGenerica || viewingColorimetria || viewingTricologia;
   }
   // ---- Schermata iniziale: Tecnico e Tricologo in alto, Agenda a tutta pagina, sezioni in comune sotto ----
   function launcherMostrato() { return launcherAttivo && !viewingTricologo && viewingHome && !activeId; }
@@ -7491,7 +7493,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
         </div>
         ${primiPassiHtml()}
         <div class="launcher-shared">
-          <div class="launcher-shared-btns">${[['magazzinoEntry', I('Magazzino', 'Stock')], ['anagraficaEntry', I('Anagrafica clienti', 'Client records')], ['catalogoHpEntry', I('Catalogo prodotti', 'Product catalogue')], ['cercaAppEntry', I("Cerca nell'app", 'Search the app')]].map(([id, t], i) => `<button type="button" class="launcher-link tinta" style="--tc:var(--tc${i + 2});--tb:var(--tb${i + 2});--tbd:var(--tbd${i + 2})" data-entry="${id}">${escapeHtml(t)}</button>`).join('')}</div>
+          <div class="launcher-shared-btns">${[['magazzinoEntry', I('Magazzino', 'Stock')], ['anagraficaEntry', I('Anagrafica clienti', 'Client records')], ['catalogoHpEntry', I('Catalogo prodotti', 'Product catalogue')], ['cercaAppEntry', I("Cerca nell'app", 'Search the app')], ['attesaEntry', I("Lista d'attesa", 'Waiting list')], ['compleanniEntry', I('Compleanni', 'Birthdays')], ['incassiEntry', I('Incassi', 'Takings')]].map(([id, t], i) => `<button type="button" class="launcher-link tinta" style="--tc:var(--tc${i + 2});--tb:var(--tb${i + 2});--tbd:var(--tbd${i + 2})" data-entry="${id}">${escapeHtml(t)}</button>`).join('')}</div>
         </div>
       </div>`;
     panel.querySelectorAll('.launcher-link[data-entry]').forEach(b => b.addEventListener('click', () => { const e = document.getElementById(b.dataset.entry); if (e) e.click(); }));
@@ -7512,13 +7514,13 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     return (viewingHome && !launcherAttivo) ? 'tec' : null;
   }
   function altraSezioneAperta_senzaAgenda() {
-    return viewingNotes || viewingIspirazione || viewingMagazzino || viewingServizi || viewingAnagrafica || viewingSearchApp || viewingBlankSheet || viewingOstwald || viewingCatalogoHp || viewingConsigliGenerici || viewingSchedaGenerica || viewingTricologia;
+    return viewingSalone || viewingNotes || viewingIspirazione || viewingMagazzino || viewingServizi || viewingAnagrafica || viewingSearchApp || viewingBlankSheet || viewingOstwald || viewingCatalogoHp || viewingConsigliGenerici || viewingSchedaGenerica || viewingTricologia;
   }
   function renderLanding(panel, modo) {
     const blocchi = modo === 'tec'
       ? [['blankSheetEntry', I('Scheda da stampare', 'Printable card')], ['notesEntry', I('Consigli di utilizzo', 'Usage tips')], ['ostwaldEntry', I('Disco di Newton', 'Newton disc')], ['ispirazioneEntry', I('Ispirazione', 'Inspiration')], ['serviziEntry', I('Crea servizio', 'Create service')]].concat(SEZIONI_GENERICHE_VISIBILI ? [['consigliGenericiEntry', 'Consigli generici'], ['schedaGenericaEntry', 'Scheda generica']] : [])
       : [['tricologiaEntry', 'Tricologia']];
-    const comuni = [['magazzinoEntry', I('Magazzino', 'Stock')], ['anagraficaEntry', I('Anagrafica clienti', 'Client records')], ['catalogoHpEntry', I('Catalogo prodotti', 'Product catalogue')], ['cercaAppEntry', I("Cerca nell'app", 'Search the app')]];
+    const comuni = [['magazzinoEntry', I('Magazzino', 'Stock')], ['anagraficaEntry', I('Anagrafica clienti', 'Client records')], ['catalogoHpEntry', I('Catalogo prodotti', 'Product catalogue')], ['cercaAppEntry', I("Cerca nell'app", 'Search the app')], ['attesaEntry', I("Lista d'attesa", 'Waiting list')], ['compleanniEntry', I('Compleanni', 'Birthdays')], ['incassiEntry', I('Incassi', 'Takings')]];
     const icona = (id) => { const sv = document.querySelector('#' + id + ' .nav-icon svg'); return sv ? sv.outerHTML : ''; };
     const tinta = (i) => `style="--tc:var(--tc${i % 10});--tb:var(--tb${i % 10});--tbd:var(--tbd${i % 10})"`;
     const bt = (l) => l.map(([id, t], i) => `<button type="button" class="launcher-tile landing-tile tinta" ${tinta(i)} data-entry="${id}"><span class="lt-title">${escapeHtml(t)}</span>${icona(id)}</button>`).join('');
@@ -7538,7 +7540,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     if (landingModo()) { vaiLauncher(); return; }
     if (viewingTricologo) {
       tricoFlush(); activeTricoId = null; triPrintMode = null;
-      viewingNotes = viewingIspirazione = viewingMagazzino = viewingServizi = viewingAnagrafica = viewingSearchApp = viewingBlankSheet = viewingOstwald = viewingCatalogoHp = viewingConsigliGenerici = viewingSchedaGenerica = viewingTricologia = viewingHome = false; viewingColorimetria = false;
+      viewingSalone = ''; viewingNotes = viewingIspirazione = viewingMagazzino = viewingServizi = viewingAnagrafica = viewingSearchApp = viewingBlankSheet = viewingOstwald = viewingCatalogoHp = viewingConsigliGenerici = viewingSchedaGenerica = viewingTricologia = viewingHome = false; viewingColorimetria = false;
       viewingAgenda = true; // Tricologo riparte sempre dall'Agenda
       closeMobileMenu(); renderAll(); agendaScrollA830();
     } else {
@@ -7785,6 +7787,12 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
       return;
     }
 
+    if (viewingSalone) {
+      if (floatingSave) floatingSave.hidden = true;
+      panel.innerHTML = '<div class="sheet-head"><div class="name-field"><div class="notes-title" id="salPageTitolo"></div></div></div><div id="salPage"></div>';
+      if (window.__salPage) window.__salPage(viewingSalone);
+      return;
+    }
     if (viewingAnagrafica) {
       if (floatingSave) floatingSave.hidden = true;
       panel.innerHTML = `
@@ -10332,7 +10340,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = false;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingSearchApp = false;
     viewingBlankSheet = false;
@@ -10402,7 +10410,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = true;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingSearchApp = false;
     viewingBlankSheet = false;
@@ -10419,7 +10427,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   document.getElementById('ispirazioneEntry').addEventListener('click', () => {
     viewingIspirazione = true;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingNotes = false;
     viewingSearchApp = false;
@@ -10437,7 +10445,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   // Magazzino: stesso comportamento, apre come una scheda
   document.getElementById('magazzinoEntry').addEventListener('click', () => {
     viewingMagazzino = true;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingNotes = false;
     viewingIspirazione = false;
     viewingAgenda = false;
@@ -10461,7 +10469,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   // Crea servizio: stesso comportamento, apre come una scheda
   document.getElementById('serviziEntry').addEventListener('click', () => {
     viewingServizi = true;
-    viewingAnagrafica = false;
+    viewingAnagrafica = false; viewingSalone = '';
     viewingMagazzino = false;
     viewingNotes = false;
     viewingIspirazione = false;
@@ -10481,7 +10489,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   document.querySelectorAll('[data-sezione-generica]').forEach(el => { el.style.display = SEZIONI_GENERICHE_VISIBILI ? '' : 'none'; });
   document.getElementById('consigliGenericiEntry').addEventListener('click', () => {
     viewingConsigliGenerici = true; viewingColorimetria = false; viewingTricologia = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingMagazzino = false;
     viewingNotes = false;
     viewingIspirazione = false;
@@ -10505,7 +10513,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   // Scheda generica: stesso comportamento di "Crea servizio" (si salva da sola)
   document.getElementById('schedaGenericaEntry').addEventListener('click', () => {
     viewingSchedaGenerica = true; viewingColorimetria = false; viewingTricologia = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingMagazzino = false;
     viewingNotes = false;
     viewingIspirazione = false;
@@ -10530,7 +10538,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = false;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingBlankSheet = false;
     viewingOstwald = false;
@@ -10551,7 +10559,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = false;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingSearchApp = false;
     viewingOstwald = false;
@@ -10569,7 +10577,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = false;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingSearchApp = false;
     viewingBlankSheet = false;
@@ -10590,7 +10598,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = false;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingSearchApp = false;
     viewingBlankSheet = false;
@@ -10607,7 +10615,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = false;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingSearchApp = false;
     viewingBlankSheet = false;
@@ -10633,7 +10641,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     viewingNotes = false;
     viewingIspirazione = false;
     viewingMagazzino = false;
-    viewingServizi = false; viewingAnagrafica = false;
+    viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
     viewingAgenda = false;
     viewingSearchApp = false;
     viewingBlankSheet = false;
@@ -10701,7 +10709,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
       viewingNotes = false;
       viewingIspirazione = false;
       viewingMagazzino = false;
-      viewingServizi = false; viewingAnagrafica = false;
+      viewingServizi = false; viewingAnagrafica = false; viewingSalone = '';
       viewingSearchApp = false;
       viewingBlankSheet = false;
       viewingOstwald = false;
@@ -11269,7 +11277,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     }
   }
   function chiudiAnagrafica() {
-    viewingAnagrafica = false;
+    viewingAnagrafica = false; viewingSalone = '';
     anagModificata = false;
   }
   document.getElementById('anagraficaEntry').addEventListener('click', apriAnagrafica);
@@ -12240,6 +12248,215 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     __marks.pronto = performance.now() - __T0; try { renderDiagnostics(); } catch (e) {}
     window.__schedarioReady = true; // segnale per i test automatici: i dati sono caricati e la pagina è disegnata
   });
+  window.__saloneApri = k => { chiudiAltreSezioniEApri('__salone'); viewingSalone = k; renderAll(); };
+  window.__salone = { get db() { return db; }, get clients() { return clients; }, wa: telefonoPerWhatsapp, notify: notifyTop, esc: escapeHtml, I: I, valuta: () => cfgPaese().valuta, locale: () => cfgPaese().locale, nomeSalone: () => appSettingsCache.nome || '', apri: k => window.__saloneApri(k) };
+})();
+</script>
+<script>
+/* Strumenti del salone (Erica, 9/12): Lista d'attesa, Compleanni, Incassi. Dati nel database del salone (app/listaAttesa, app/incassi-AAAA-MM). */
+(function () {
+  const H = window.__salone; if (!H) return;
+  const I = H.I, esc = H.esc;
+  const $ = id => document.getElementById(id);
+  const css = document.createElement('style');
+  css.textContent = `
+  .sal-card { width: min(640px, 100%); max-height: 92vh; overflow: auto; }
+  .sal-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .sal-row .sal-main { flex: 1 1 200px; min-width: 0; }
+  .sal-row .sal-sub { color: var(--ink-soft); font-size: 13px; }
+  .sal-form { display: grid; gap: 8px; margin: 8px 0 14px; }
+  .sal-form .sal-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sal-form input, .sal-form select, .sal-form textarea { width: 100%; box-sizing: border-box; }
+  .sal-empty { color: var(--ink-soft); padding: 14px 0; }
+  .sal-tot { font-size: 28px; font-family: Fraunces, serif; margin: 6px 0 2px; }
+  .sal-bar { height: 8px; border-radius: 999px; background: var(--berry); margin-top: 4px; }
+  .sal-mese { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+  .sal-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sal-tabs { display: flex; gap: 6px; margin: 0 0 12px; background: rgba(0,0,0,.05); padding: 4px; border-radius: 999px; }
+  .sal-tabs button { flex: 1; border: none; background: transparent; padding: 8px 6px; border-radius: 999px; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+  .sal-tabs button.on { background: var(--berry); color: #fff; }
+  .sal-badge { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--berry-soft, #F3E4EA); color: var(--berry); }
+  .sal-badge.ok { background: #E3F1E8; color: #2F6B47; }
+  .sal-note { font-size: 13px; color: var(--ink-soft); background: #FFF4E0; border-left: 4px solid #D9A441; padding: 8px 12px; border-radius: 6px; margin: 0 0 12px; }
+  .sal-riga { display: grid; grid-template-columns: 1fr 100px 32px; gap: 6px; }
+  `;
+  document.head.appendChild(css);
+  const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const body = () => $('salSez') || $('salPage');
+  const salva = (path, data) => { const db = H.db; if (!db) { H.notify(I('Non sono riuscita a salvare. Riprova.', 'Could not save. Try again.'), true); return Promise.reject(); }
+    return db.doc(path).set(data).catch(e => { H.notify(I('Non sono riuscita a salvare. Riprova.', 'Could not save. Try again.'), true); throw e; }); };
+  const leggi = path => H.db ? H.db.doc(path).get().then(d => (d.exists && d.data()) || {}).catch(() => ({})) : Promise.resolve({});
+  const wa = (tel, testo) => { const n = H.wa(tel); return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(testo) : ''; };
+  const salone = () => H.nomeSalone() || 'Acconciature la Fenice';
+  const dataIta = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || ''); };
+
+  /* ---------- Lista d'attesa ---------- */
+  let attesa = [];
+  function renderAttesa() {
+    const b = body();
+    const righe = attesa.filter(v => !v.fatto).map(v => {
+      const link = wa(v.telefono, I('Ciao ' + v.nome + '! Si è liberato un posto' + (v.quando ? ' (' + v.quando + ')' : '') + (v.servizio ? ' per ' + v.servizio : '') + ' da ' + salone() + '. Ti va bene? Fammi sapere!', 'Hi ' + v.nome + '! A spot has opened up' + (v.quando ? ' (' + v.quando + ')' : '') + (v.servizio ? ' for ' + v.servizio : '') + ' at ' + salone() + '. Does it work for you? Let me know!'));
+      return '<div class="sal-row"><div class="sal-main"><strong>' + esc(v.nome) + '</strong>' + (v.telefono ? ' · ' + esc(v.telefono) : '') + '<div class="sal-sub">' + [v.servizio, v.quando, v.note].filter(Boolean).map(esc).join(' · ') + '</div></div><div class="sal-actions">' +
+        (link ? '<a class="ghost small" style="text-decoration:none;display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:var(--radius);" target="_blank" rel="noopener" href="' + link + '">' + I('Scrivi su WhatsApp', 'WhatsApp') + '</a>' : '') +
+        '<button type="button" class="ghost small" data-fatto="' + v.id + '">' + I('Fatto', 'Done') + '</button><button type="button" class="ghost small" data-del="' + v.id + '">✕</button></div></div>';
+    }).join('');
+    b.innerHTML = '<div class="sal-form"><div class="sal-2"><input type="text" id="atNome" placeholder="' + I('Nome e cognome', 'Name') + '"><input type="tel" id="atTel" placeholder="' + I('Telefono', 'Phone') + '"></div>' +
+      '<div class="sal-2"><input type="text" id="atServ" placeholder="' + I('Servizio (es. colore)', 'Service (e.g. colour)') + '"><input type="text" id="atQuando" placeholder="' + I('Quando (es. sabato mattina)', 'When (e.g. Saturday morning)') + '"></div>' +
+      '<input type="text" id="atNote" placeholder="' + I('Note (facoltative)', 'Notes (optional)') + '"><button type="button" class="primary small" id="atAdd">' + I('Aggiungi alla lista', 'Add to list') + '</button></div>' +
+      (righe || '<p class="sal-empty">' + I("Nessuna in lista d'attesa. Quando una cliente non trova posto, scrivila qui: se si libera un orario la avvisi con un tocco.", 'Nobody on the waiting list. When a client can’t find a slot, add her here: if one opens up you can message her in one tap.') + '</p>');
+    $('atAdd').addEventListener('click', () => {
+      const nome = $('atNome').value.trim(); if (!nome) { $('atNome').focus(); return; }
+      attesa.push({ id: uid(), nome, telefono: $('atTel').value.trim(), servizio: $('atServ').value.trim(), quando: $('atQuando').value.trim(), note: $('atNote').value.trim(), creatoIl: Date.now(), fatto: false });
+      salva('app/listaAttesa', { voci: attesa }).then(renderAttesa).catch(() => {});
+    });
+    b.querySelectorAll('[data-fatto]').forEach(x => x.addEventListener('click', () => { const v = attesa.find(y => y.id === x.dataset.fatto); if (v) v.fatto = true; salva('app/listaAttesa', { voci: attesa }).then(renderAttesa).catch(() => {}); }));
+    b.querySelectorAll('[data-del]').forEach(x => x.addEventListener('click', () => { attesa = attesa.filter(y => y.id !== x.dataset.del); salva('app/listaAttesa', { voci: attesa }).then(renderAttesa).catch(() => {}); }));
+  }
+  /* ---------- Compleanni ---------- */
+  function renderCompleanni() {
+    const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+    const lista = (H.clients || []).filter(c => /^\d{4}-\d{2}-\d{2}$/.test(c.nascita || '') && c.nome).map(c => {
+      const [, m, d] = c.nascita.split('-').map(Number); let prox = new Date(oggi.getFullYear(), m - 1, d); if (prox < oggi) prox = new Date(oggi.getFullYear() + 1, m - 1, d);
+      return { c, prox, giorni: Math.round((prox - oggi) / 86400000), eta: prox.getFullYear() - Number(c.nascita.slice(0, 4)) };
+    }).filter(x => x.giorni <= 31).sort((a, b) => a.giorni - b.giorni);
+    body().innerHTML = lista.length ? '<p class="sal-sub">' + I('Nei prossimi 30 giorni:', 'In the next 30 days:') + '</p>' + lista.map(({ c, prox, giorni }) => {
+      const nome1 = (c.nome || '').split(' ')[0];
+      const link = wa(c.telefono, I('Tanti auguri ' + nome1 + '! 🎂 Un abbraccio da tutte noi di ' + salone() + '.', 'Happy birthday ' + nome1 + '! 🎂 Warm wishes from all of us at ' + salone() + '.'));
+      return '<div class="sal-row"><div class="sal-main"><strong>' + esc(c.nome) + '</strong><div class="sal-sub">' + prox.toLocaleDateString(H.locale(), { day: 'numeric', month: 'long' }) + ' · ' + (giorni === 0 ? I('oggi!', 'today!') : giorni === 1 ? I('domani', 'tomorrow') : I('tra ' + giorni + ' giorni', 'in ' + giorni + ' days')) + '</div></div>' +
+        (link ? '<a class="ghost small" style="text-decoration:none;display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:var(--radius);" target="_blank" rel="noopener" href="' + link + '">' + I('Manda gli auguri', 'Send wishes') + '</a>' : '<span class="sal-sub">' + I('senza telefono', 'no phone') + '</span>') + '</div>';
+    }).join('') : '<p class="sal-empty">' + I('Nessun compleanno nei prossimi 30 giorni. Compaiono qui le clienti con la data di nascita compilata in Anagrafica.', 'No birthdays in the next 30 days. Clients with a birth date filled in Client records appear here.') + '</p>';
+  }
+  /* ---------- Incassi ---------- */
+  let mese = new Date().toISOString().slice(0, 7), incassi = [];
+  const fmt = n => new Intl.NumberFormat(H.locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' ' + H.valuta();
+  function renderIncassi() {
+    const tot = incassi.reduce((s, v) => s + v.importo, 0);
+    const per = {}; incassi.forEach(v => { const k = v.servizio || I('Altro', 'Other'); per[k] = (per[k] || 0) + v.importo; });
+    const ordine = Object.entries(per).sort((a, b) => b[1] - a[1]); const max = ordine.length ? ordine[0][1] : 1;
+    const [y, m] = mese.split('-').map(Number); const nomeMese = new Date(y, m - 1, 1).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric' });
+    body().innerHTML = '<div class="sal-mese"><button type="button" class="ghost small" id="icPrev">←</button><strong style="text-transform:capitalize">' + esc(nomeMese) + '</strong><button type="button" class="ghost small" id="icNext">→</button></div>' +
+      '<div class="sal-tot">' + fmt(tot) + '</div><div class="sal-sub">' + incassi.length + I(' incassi nel mese', ' payments this month') + '</div>' +
+      '<div class="sal-form" style="margin-top:14px"><div class="sal-2"><input type="text" inputmode="decimal" id="icImp" placeholder="' + I('Importo', 'Amount') + '"><input type="text" id="icServ" list="icServList" placeholder="' + I('Servizio (es. colore)', 'Service (e.g. colour)') + '"></div><datalist id="icServList">' + ordine.map(([k]) => '<option value="' + esc(k) + '">').join('') + '</datalist>' +
+      '<div class="sal-2"><input type="date" id="icData" value="' + (mese === new Date().toISOString().slice(0, 7) ? new Date().toISOString().slice(0, 10) : mese + '-01') + '"><button type="button" class="primary small" id="icAdd">' + I('Registra incasso', 'Add payment') + '</button></div></div>' +
+      (ordine.length ? '<h3 style="margin:14px 0 4px;font-size:15px">' + I('Per servizio', 'By service') + '</h3>' + ordine.map(([k, v]) => '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>' + esc(k) + '</span><strong>' + fmt(v) + '</strong></div><div class="sal-bar" style="width:' + Math.max(4, Math.round(v / max * 100)) + '%"></div></div>').join('') : '<p class="sal-empty">' + I('Nessun incasso registrato in questo mese.', 'No payments recorded this month.') + '</p>') +
+      (incassi.length ? '<h3 style="margin:16px 0 2px;font-size:15px">' + I('Ultimi incassi', 'Recent payments') + '</h3>' + incassi.slice().sort((a, b) => b.data.localeCompare(a.data)).slice(0, 15).map(v => '<div class="sal-row"><div class="sal-main">' + dataIta(v.data) + ' · ' + esc(v.servizio || '') + '</div><strong>' + fmt(v.importo) + '</strong><button type="button" class="ghost small" data-del="' + v.id + '">✕</button></div>').join('') : '');
+    const cambia = d => { const dt = new Date(y, m - 1 + d, 1); mese = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'); caricaIncassi(); };
+    $('icPrev').addEventListener('click', () => cambia(-1)); $('icNext').addEventListener('click', () => cambia(1));
+    $('icAdd').addEventListener('click', () => {
+      const imp = parseFloat(($('icImp').value || '').replace(',', '.')); if (!(imp > 0)) { $('icImp').focus(); return; }
+      const data = $('icData').value || mese + '-01'; const k = data.slice(0, 7);
+      leggi('app/incassi-' + k).then(d => { const voci = (d.voci || []).concat([{ id: uid(), data, importo: Math.round(imp * 100) / 100, servizio: $('icServ').value.trim() }]); return salva('app/incassi-' + k, { voci }).then(() => { mese = k; return caricaIncassi(); }); }).catch(() => {});
+    });
+    body().querySelectorAll('[data-del]').forEach(x => x.addEventListener('click', () => { incassi = incassi.filter(v => v.id !== x.dataset.del); salva('app/incassi-' + mese, { voci: incassi }).then(renderIncassi).catch(() => {}); }));
+  }
+  function caricaIncassi() { body().innerHTML = '<p class="sal-empty">…</p>'; return leggi('app/incassi-' + mese).then(d => { incassi = d.voci || []; renderIncassi(); }); }
+
+
+  /* ---------- Fatture (registro) e Preventivi ---------- */
+  let preventivi = [], bozza = null;
+  const oggiISO = () => new Date().toISOString().slice(0, 10);
+  const prossimoNumero = (lista, pre) => { const y = new Date().getFullYear(); const n = lista.filter(v => (v.numero || '').startsWith(pre + '-' + y + '-')).map(v => parseInt(v.numero.split('-')[2], 10) || 0); return pre + '-' + y + '-' + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0'); };
+  const btnLink = (href, testo) => '<a class="ghost small" style="text-decoration:none;display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:var(--radius);" target="_blank" rel="noopener" href="' + href + '">' + testo + '</a>';
+  const clienteDatalist = () => '<datalist id="clList">' + (H.clients || []).filter(c => c.nome).map(c => '<option value="' + esc(c.nome) + '">').join('') + '</datalist>';
+  const telDi = nome => { const c = (H.clients || []).find(x => (x.nome || '').toLowerCase() === (nome || '').trim().toLowerCase()); return c ? (c.telefono || '') : ''; };
+  const totaleDi = p => (p.righe || []).reduce((s, r) => s + (r.importo || 0), 0);
+  function stampa(html) {
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;'; document.body.appendChild(f);
+    f.srcdoc = html; f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { H.notify(I('Non riesco ad aprire la stampa da qui.', 'Cannot open printing from here.'), true); } setTimeout(() => f.remove(), 60000); };
+  }
+  function docHtml(titolo, v, righe, totale, extraTxt) {
+    return '<!doctype html><meta charset="utf-8"><title>' + esc(titolo) + '</title><style>body{font-family:Georgia,serif;color:#2B2320;margin:40px}h1{font-size:26px;margin:0}h2{font-size:15px;font-weight:normal;color:#6B5F57;margin:4px 0 26px}table{width:100%;border-collapse:collapse;margin:18px 0}td,th{padding:9px 6px;border-bottom:1px solid #ddd;text-align:left}td.n,th.n{text-align:right}.tot{font-size:20px;text-align:right;margin-top:10px}.s{color:#6B5F57;font-size:13px;margin-top:30px}</style>' +
+      '<h1>' + esc(salone()) + '</h1><h2>' + esc(titolo) + ' ' + esc(v.numero) + ' · ' + dataIta(v.data) + '</h2><p><strong>' + esc(v.cliente || '') + '</strong></p>' +
+      '<table><thead><tr><th>' + I('Descrizione', 'Description') + '</th><th class="n">' + I('Importo', 'Amount') + '</th></tr></thead><tbody>' + righe.map(r => '<tr><td>' + esc(r.desc) + '</td><td class="n">' + fmt(r.importo) + '</td></tr>').join('') + '</tbody></table><div class="tot">' + I('Totale', 'Total') + ': <strong>' + fmt(totale) + '</strong></div>' + (extraTxt ? '<p class="s">' + extraTxt + '</p>' : '');
+  }
+  /* Preventivi */
+  function renderPreventivi() {
+    if (bozza && bozza.tipo === 'prev') return renderBozzaPrev();
+    const righe = preventivi.slice().sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(p => {
+      const tot = totaleDi(p);
+      const testo = I('Ciao ' + (p.cliente || '').split(' ')[0] + '! Ecco il preventivo ' + p.numero + ' da ' + salone() + ':\n' + p.righe.map(r => '• ' + r.desc + ': ' + fmt(r.importo)).join('\n') + '\nTotale: ' + fmt(tot) + (p.validoFino ? '\nValido fino al ' + dataIta(p.validoFino) : '') + '\nPer confermare rispondimi qui. Grazie!', 'Hi ' + (p.cliente || '').split(' ')[0] + '! Here is quote ' + p.numero + ' from ' + salone() + ':\n' + p.righe.map(r => '• ' + r.desc + ': ' + fmt(r.importo)).join('\n') + '\nTotal: ' + fmt(tot) + (p.validoFino ? '\nValid until ' + dataIta(p.validoFino) : '') + '\nTo confirm just reply here. Thanks!');
+      const link = wa(p.telefono, testo);
+      const st = { attesa: I('In attesa', 'Pending'), accettato: I('Accettato', 'Accepted'), rifiutato: I('Rifiutato', 'Declined') }[p.stato || 'attesa'];
+      return '<div class="sal-row"><div class="sal-main"><strong>' + esc(p.numero) + ' · ' + esc(p.cliente || '') + '</strong> <span class="sal-badge' + (p.stato === 'accettato' ? ' ok' : '') + '">' + st + '</span><div class="sal-sub">' + dataIta(p.data) + ' · ' + fmt(tot) + '</div></div><div class="sal-actions">' +
+        (link ? btnLink(link, 'WhatsApp') : '') + '<button type="button" class="ghost small" data-pdf="' + p.id + '">' + I('Stampa / PDF', 'Print / PDF') + '</button>' +
+        (p.stato !== 'accettato' ? '<button type="button" class="ghost small" data-acc="' + p.id + '">' + I('Accettato → scontrino', 'Accepted → receipt') + '</button>' : '') +
+        (p.stato === 'attesa' ? '<button type="button" class="ghost small" data-rif="' + p.id + '">' + I('Rifiutato', 'Declined') + '</button>' : '') + '<button type="button" class="ghost small" data-del="' + p.id + '">✕</button></div></div>';
+    }).join('');
+    body().innerHTML = '<button type="button" class="primary small" id="pvNuovo">' + I('+ Nuovo preventivo', '+ New quote') + '</button>' + (righe || '<p class="sal-empty">' + I('Nessun preventivo ancora.', 'No quotes yet.') + '</p>');
+    $('pvNuovo').addEventListener('click', () => { bozza = { tipo: 'prev', numero: prossimoNumero(preventivi, 'P'), data: oggiISO(), cliente: '', telefono: '', righe: [{ desc: '', importo: 0 }], validoFino: '' }; renderPreventivi(); });
+    const salvaP = () => salva('app/preventivi', { voci: preventivi }).then(renderPreventivi).catch(() => {});
+    body().querySelectorAll('[data-del]').forEach(x => x.addEventListener('click', () => { preventivi = preventivi.filter(v => v.id !== x.dataset.del); salvaP(); }));
+    body().querySelectorAll('[data-rif]').forEach(x => x.addEventListener('click', () => { const p = preventivi.find(v => v.id === x.dataset.rif); if (p) p.stato = 'rifiutato'; salvaP(); }));
+    body().querySelectorAll('[data-pdf]').forEach(x => x.addEventListener('click', () => { const p = preventivi.find(v => v.id === x.dataset.pdf); stampa(docHtml(I('Preventivo', 'Quote'), p, p.righe, totaleDi(p), p.validoFino ? I('Valido fino al ', 'Valid until ') + dataIta(p.validoFino) : '')); }));
+    body().querySelectorAll('[data-acc]').forEach(x => x.addEventListener('click', () => { const p = preventivi.find(v => v.id === x.dataset.acc); if (!p) return; p.stato = 'accettato';
+      salva('app/preventivi', { voci: preventivi }).then(() => { sezione = 'scontrini'; bozza = { tipo: 'scon', data: oggiISO(), cliente: p.cliente, descrizione: p.righe.map(r => r.desc).join(', '), importo: totaleDi(p), metodo: 'contanti' }; mostraSezione(); }).catch(() => {}); }));
+  }
+  function renderBozzaPrev() {
+    const b = bozza;
+    body().innerHTML = clienteDatalist() + '<div class="sal-form"><strong>' + I('Nuovo preventivo', 'New quote') + ' ' + esc(b.numero) + '</strong><div class="sal-2"><input type="text" id="pvCli" list="clList" placeholder="' + I('Cliente', 'Client') + '" value="' + esc(b.cliente) + '"><input type="tel" id="pvTel" placeholder="' + I('Telefono', 'Phone') + '" value="' + esc(b.telefono) + '"></div>' +
+      b.righe.map((r, i) => '<div class="sal-riga"><input type="text" data-d="' + i + '" placeholder="' + I('Descrizione (es. colore + taglio)', 'Description') + '" value="' + esc(r.desc) + '"><input type="text" inputmode="decimal" data-i="' + i + '" placeholder="' + H.valuta() + '" value="' + (r.importo || '') + '"><button type="button" class="ghost small" data-r="' + i + '">✕</button></div>').join('') +
+      '<button type="button" class="ghost small" id="pvRiga">' + I('+ Aggiungi riga', '+ Add line') + '</button><div class="sal-2"><label style="font-size:13px">' + I('Valido fino al', 'Valid until') + '<input type="date" id="pvVal" value="' + b.validoFino + '"></label><div class="sal-tot" style="align-self:end;text-align:right">' + fmt(totaleDi(b)) + '</div></div>' +
+      '<div class="sal-actions"><button type="button" class="primary small" id="pvSalva">' + I('Salva preventivo', 'Save quote') + '</button><button type="button" class="ghost small" id="pvAnnulla">' + I('Annulla', 'Cancel') + '</button></div></div>';
+    const leggiCampi = () => { b.cliente = $('pvCli').value; b.validoFino = $('pvVal').value; if (!$('pvTel').value.trim()) b.telefono = telDi(b.cliente) || b.telefono; else b.telefono = $('pvTel').value;
+      body().querySelectorAll('[data-d]').forEach(x => b.righe[+x.dataset.d].desc = x.value); body().querySelectorAll('[data-i]').forEach(x => b.righe[+x.dataset.i].importo = parseFloat((x.value || '').replace(',', '.')) || 0); };
+    $('pvRiga').addEventListener('click', () => { leggiCampi(); b.righe.push({ desc: '', importo: 0 }); renderBozzaPrev(); });
+    body().querySelectorAll('[data-r]').forEach(x => x.addEventListener('click', () => { leggiCampi(); if (b.righe.length > 1) b.righe.splice(+x.dataset.r, 1); renderBozzaPrev(); }));
+    body().querySelectorAll('[data-i]').forEach(x => x.addEventListener('change', () => { leggiCampi(); renderBozzaPrev(); }));
+    $('pvCli').addEventListener('change', () => { leggiCampi(); renderBozzaPrev(); });
+    $('pvAnnulla').addEventListener('click', () => { bozza = null; renderPreventivi(); });
+    $('pvSalva').addEventListener('click', () => { leggiCampi(); b.righe = b.righe.filter(r => r.desc.trim() || r.importo); if (!b.cliente.trim() || !b.righe.length) { H.notify(I('Scrivi il cliente e almeno una riga.', 'Enter the client and at least one line.'), true); return; }
+      preventivi.push({ id: uid(), numero: b.numero, data: b.data, cliente: b.cliente.trim(), telefono: b.telefono, righe: b.righe, validoFino: b.validoFino, stato: 'attesa' }); bozza = null; salva('app/preventivi', { voci: preventivi }).then(renderPreventivi).catch(() => {}); });
+  }
+  /* Scontrini: registro dei pagamenti con metodo (contanti/carta). Ogni scontrino registra anche l'incasso del mese. */
+  let scontrini = [], meseS = new Date().toISOString().slice(0, 7);
+  const metodoTxt = m => ({ contanti: I('Contanti', 'Cash'), carta: I('Carta', 'Card'), altro: I('Altro', 'Other') }[m] || m);
+  function caricaScontrini() { $('salSez').innerHTML = '<p class="sal-empty">…</p>'; return leggi('app/scontrini-' + meseS).then(d => { scontrini = d.voci || []; renderScontrini(); }); }
+  function renderScontrini() {
+    if (bozza && bozza.tipo === 'scon') return renderBozzaScon();
+    const tot = scontrini.reduce((s, v) => s + v.importo, 0);
+    const perMetodo = {}; scontrini.forEach(v => { perMetodo[v.metodo] = (perMetodo[v.metodo] || 0) + v.importo; });
+    const [y, m] = meseS.split('-').map(Number); const nomeMese = new Date(y, m - 1, 1).toLocaleDateString(H.locale(), { month: 'long', year: 'numeric' });
+    const righe = scontrini.slice().sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(v => '<div class="sal-row"><div class="sal-main"><strong>' + fmt(v.importo) + '</strong> <span class="sal-badge">' + esc(metodoTxt(v.metodo)) + '</span><div class="sal-sub">' + dataIta(v.data) + (v.cliente ? ' · ' + esc(v.cliente) : '') + (v.descrizione ? ' · ' + esc(v.descrizione) : '') + '</div></div><button type="button" class="ghost small" data-del="' + v.id + '">✕</button></div>').join('');
+    $('salSez').innerHTML = '<p class="sal-note">' + I('Questo è il tuo registro interno per tenere il conto. NON sostituisce lo scontrino fiscale del registratore di cassa.', 'This is your internal register to keep track. It does NOT replace the official fiscal receipt from your cash register.') + '</p>' +
+      '<div class="sal-mese"><button type="button" class="ghost small" id="scPrev">←</button><strong style="text-transform:capitalize">' + esc(nomeMese) + '</strong><button type="button" class="ghost small" id="scNext">→</button></div>' +
+      '<div class="sal-tot">' + fmt(tot) + '</div><div class="sal-sub">' + scontrini.length + I(' scontrini', ' receipts') + Object.entries(perMetodo).map(([k, v]) => ' · ' + metodoTxt(k) + ' ' + fmt(v)).join('') + '</div>' +
+      '<button type="button" class="primary small" id="scNuovo" style="margin-top:12px">' + I('+ Nuovo scontrino', '+ New receipt') + '</button>' + (righe || '<p class="sal-empty">' + I('Nessuno scontrino in questo mese.', 'No receipts this month.') + '</p>');
+    const cambia = d => { const dt = new Date(y, m - 1 + d, 1); meseS = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'); caricaScontrini(); };
+    $('scPrev').addEventListener('click', () => cambia(-1)); $('scNext').addEventListener('click', () => cambia(1));
+    $('scNuovo').addEventListener('click', () => { bozza = { tipo: 'scon', data: meseS === new Date().toISOString().slice(0, 7) ? oggiISO() : meseS + '-01', cliente: '', descrizione: '', importo: 0, metodo: 'contanti' }; renderScontrini(); });
+    body().querySelectorAll('[data-del]').forEach(x => x.addEventListener('click', () => { const v = scontrini.find(z => z.id === x.dataset.del); scontrini = scontrini.filter(z => z.id !== x.dataset.del);
+      salva('app/scontrini-' + meseS, { voci: scontrini }).then(() => v ? leggi('app/incassi-' + v.data.slice(0, 7)).then(d => salva('app/incassi-' + v.data.slice(0, 7), { voci: (d.voci || []).filter(i => i.scontrinoId !== v.id) })) : null).then(renderScontrini).catch(() => {}); }));
+  }
+  function renderBozzaScon() {
+    const b = bozza;
+    body().innerHTML = clienteDatalist() + '<div class="sal-form"><strong>' + I('Nuovo scontrino', 'New receipt') + '</strong><div class="sal-2"><input type="text" inputmode="decimal" id="scImp" placeholder="' + I('Importo', 'Amount') + '" value="' + (b.importo || '') + '"><input type="date" id="scData" value="' + b.data + '"></div>' +
+      '<div class="sal-2"><input type="text" id="scCli" list="clList" placeholder="' + I('Cliente (facoltativo)', 'Client (optional)') + '" value="' + esc(b.cliente) + '"><select id="scMet">' + ['contanti', 'carta', 'altro'].map(k => '<option value="' + k + '"' + (b.metodo === k ? ' selected' : '') + '>' + metodoTxt(k) + '</option>').join('') + '</select></div>' +
+      '<input type="text" id="scDesc" placeholder="' + I('Cosa (es. colore + piega, shampoo)', 'What (e.g. colour + blow-dry)') + '" value="' + esc(b.descrizione) + '"><div class="sal-actions"><button type="button" class="primary small" id="scSalva">' + I('Registra scontrino', 'Save receipt') + '</button><button type="button" class="ghost small" id="scAnnulla">' + I('Annulla', 'Cancel') + '</button></div></div>';
+    $('scAnnulla').addEventListener('click', () => { bozza = null; renderScontrini(); });
+    $('scSalva').addEventListener('click', () => { const imp = parseFloat(($('scImp').value || '').replace(',', '.')); if (!(imp > 0)) { $('scImp').focus(); return; }
+      const data = $('scData').value || b.data, k = data.slice(0, 7), id = uid(), importo = Math.round(imp * 100) / 100;
+      const sc = { id, data, cliente: $('scCli').value.trim(), descrizione: $('scDesc').value.trim(), importo, metodo: $('scMet').value }; bozza = null;
+      leggi('app/scontrini-' + k).then(d => salva('app/scontrini-' + k, { voci: (d.voci || []).concat([sc]) }))
+        .then(() => leggi('app/incassi-' + k)).then(d => salva('app/incassi-' + k, { voci: (d.voci || []).concat([{ id: uid(), scontrinoId: id, data, importo, servizio: (sc.descrizione || I('Scontrino', 'Receipt')).slice(0, 40) }]) }))
+        .then(() => { meseS = k; return caricaScontrini(); }).catch(() => {}); });
+  }
+  let sezione = 'incassi';
+  function mostraSezione() {
+    $('salPage').innerHTML = '<div class="sal-tabs">' + [['incassi', I('Incassi', 'Takings')], ['scontrini', I('Scontrini', 'Receipts')], ['preventivi', I('Preventivi', 'Quotes')]].map(([k, t]) => '<button type="button" data-sez="' + k + '"' + (k === sezione ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div><div id="salSez"></div>';
+    $('salPage').querySelectorAll('[data-sez]').forEach(x => x.addEventListener('click', () => { sezione = x.dataset.sez; bozza = null; mostraSezione(); }));
+    if (sezione === 'incassi') caricaIncassi();
+    else if (sezione === 'scontrini') caricaScontrini();
+    else { $('salSez').innerHTML = '<p class="sal-empty">…</p>'; leggi('app/preventivi').then(d => { preventivi = d.voci || []; renderPreventivi(); }); }
+  }
+
+  const titoli = { attesa: I("Lista d'attesa", 'Waiting list'), compleanni: I('Compleanni', 'Birthdays'), incassi: I('Incassi', 'Takings') };
+  const vai = { attesa: () => { body().innerHTML = '<p class="sal-empty">…</p>'; leggi('app/listaAttesa').then(d => { attesa = d.voci || []; renderAttesa(); }); },
+    compleanni: renderCompleanni,
+    incassi: () => { mostraSezione(); } };
+  // Disegna la pagina quando l'app la richiede (anche ogni volta che ridisegna la sezione).
+  window.__salPage = k => { const t = document.getElementById('salPageTitolo'); if (t) t.textContent = titoli[k] || ''; if (vai[k]) vai[k](); };
+  const mappa = { attesaEntry: 'attesa', compleanniEntry: 'compleanni', incassiEntry: 'incassi' };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-entry]'); const k = b && mappa[b.dataset.entry]; if (k) { e.stopPropagation(); if (k === 'incassi') { sezione = 'incassi'; bozza = null; } H.apri(k); } }, true);
 })();
 </script>
 </body>
