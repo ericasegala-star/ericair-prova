@@ -1676,6 +1676,16 @@
   .mag-fatture-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
   .mag-fatture-meta { margin: 4px 0 10px; color: var(--ink-soft); font-size: 14px; }
   .mag-fatture-warn { background: #FFF4E0; border-left: 4px solid #D9A441; padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: 14px; color: #5B4310; }
+/* Grafica uniforme (Erica, 9/12): stessi angoli, stessi campi, stessi tasti in tutta l'app. */
+:root { --radius: 8px; }
+button.ghost.small, button.ghost:not(.small):not(.icon-btn) { border-color: var(--line); }
+button.ghost.small:hover, button.ghost:not(.small):not(.icon-btn):hover { border-color: var(--berry); }
+.mag-menu-item { border: none !important; }
+input[type=text], input[type=search], input[type=tel], input[type=email], input[type=number], input[type=date], input[type=time], input[type=password], select, textarea {
+  font-family: inherit; font-size: 15px; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 11px; box-sizing: border-box;
+}
+.anag-filtri button, .magazzino-filtri button { border-radius: 999px; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -2141,7 +2151,7 @@
   }
   function I(it, en) { return linguaCorrente() === 'it' ? it : en; }
   const __T0 = performance.now(); const __marks = {};
-  const APP_BUILD = "2026-12-09.240-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
+  const APP_BUILD = "2026-12-09.241-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
   const STORAGE_KEY = "schedario-colore:clienti"; // usata solo per leggere, una volta sola, eventuali dati rimasti da una versione precedente
 
   // --- Schermata "Chi sei?" -----------------------------------------------------
