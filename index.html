@@ -1157,6 +1157,8 @@
   [dir="rtl"] .settings-close { right: auto; left: 14px; }
   .layout > * { min-width: 0; } /* una tabella larga non deve allargare la pagina oltre lo schermo */
   #anagraficaBody { min-width: 0; max-width: 100%; }
+  .anag-top > .mag-menu { flex: 0 0 auto; }
+  .anag-top .mag-menu-panel { left: auto; right: 0; }
   .anag-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
   .anag-top input[type="text"] { flex: 1 1 200px; min-width: 0; }
   .anag-filtri { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
@@ -2139,7 +2141,7 @@
   }
   function I(it, en) { return linguaCorrente() === 'it' ? it : en; }
   const __T0 = performance.now(); const __marks = {};
-  const APP_BUILD = "2026-12-09.239-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
+  const APP_BUILD = "2026-12-09.240-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
   const STORAGE_KEY = "schedario-colore:clienti"; // usata solo per leggere, una volta sola, eventuali dati rimasti da una versione precedente
 
   // --- Schermata "Chi sei?" -----------------------------------------------------
@@ -7710,7 +7712,7 @@
           </div>
           <div class="mag-head-actions">
             <div class="mag-menu" id="magMenu">
-              <button type="button" class="primary small" id="magMenuBtn" aria-haspopup="true" aria-expanded="false">☰ ${I("Menu", "Menu")} ▾</button>
+              <button type="button" class="primary small mag-menu-btn" id="magMenuBtn" aria-haspopup="true" aria-expanded="false">☰ ${I("Menu", "Menu")} ▾</button>
               <div class="mag-menu-panel" id="magMenuPanel" hidden>
             <div class="mag-menu-group">${I("Fatture", "Invoices")}</div>
             <button type="button" class="mag-menu-item" id="magazzinoImportBtn">${t('mag.importaFattura', I("Importa da fattura", "Import from invoice"))}</button>
@@ -8404,14 +8406,14 @@
   // Menu del Magazzino: si apre/chiude col tasto Menu; si chiude toccando una voce, fuori o con Esc.
   if (!window.__magMenuBound) {
     window.__magMenuBound = true;
-    const chiudiMagMenu = () => { const pn = document.getElementById('magMenuPanel'), bt = document.getElementById('magMenuBtn'); if (pn) pn.hidden = true; if (bt) bt.setAttribute('aria-expanded', 'false'); };
+    const chiudiMenu = () => document.querySelectorAll('.mag-menu-panel').forEach(pn => { pn.hidden = true; const bt = pn.parentNode.querySelector('.mag-menu-btn'); if (bt) bt.setAttribute('aria-expanded', 'false'); });
     document.addEventListener('click', e => {
-      const bt = e.target.closest && e.target.closest('#magMenuBtn');
-      if (bt) { const pn = document.getElementById('magMenuPanel'); const apri = pn.hidden; pn.hidden = !apri; bt.setAttribute('aria-expanded', apri ? 'true' : 'false'); return; }
-      if (e.target.closest && e.target.closest('.mag-menu-item')) { setTimeout(chiudiMagMenu, 0); return; }
-      chiudiMagMenu();
+      const bt = e.target.closest && e.target.closest('.mag-menu-btn');
+      if (bt) { const pn = bt.parentNode.querySelector('.mag-menu-panel'); const apri = pn.hidden; chiudiMenu(); pn.hidden = !apri; bt.setAttribute('aria-expanded', apri ? 'true' : 'false'); return; }
+      if (e.target.closest && e.target.closest('.mag-menu-item')) { setTimeout(chiudiMenu, 0); return; }
+      chiudiMenu();
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiMagMenu(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiMenu(); });
   }
 
   function bindMagazzinoEvents() {
@@ -11114,7 +11116,7 @@
     const frecce = k => anagOrd.key === k ? (anagOrd.dir === 1 ? ' ▲' : ' ▼') : '';
     const filtri = [['tutti', I("Tutte", "All")], ['ricontattare', I("Da ricontattare", "To follow up")], ['senzaconsenso', I("Senza consenso", "No consent")]].concat(appSettingsCache.mesiCancellazione ? [['dacancellare', I("Da cancellare", "To delete")]] : []);
     return `${I("\n      <p class=\"hint\">Tutti i contatti in un unico elenco. Clicca una riga per vedere e modificare i dati, scaricarli o eliminarli.</p>\n      ", "\n      <p class=\"hint\">All contacts in a single list. Click a row to see and edit the details, download them or delete them.</p>\n      ")}${vuote.length ? `<div class="anag-avviso"><span>${vuote.length} ${vuote.length === 1 ? I("cliente compare", "client appears") : I("clienti compaiono", "clients appear")}${I(" tra le schede tecniche ma non ", " among the technical cards but ")}${vuote.length === 1 ? I("ha", "has") : I("hanno", "have")}${I(" nessuna scheda compilata. Spostandole resteranno solo qui in Anagrafica; le schede già compilate non vengono toccate.</span> <button type=\"button\" class=\"primary small\" id=\"anagFixVuote\">Sposta ", " no card filled in. Moving them will leave them only here in the Client directory; cards already filled in are not touched.</span> <button type=\"button\" class=\"primary small\" id=\"anagFixVuote\">Move ")}${vuote.length === 1 ? I("la cliente", "the client") : I("le " + vuote.length + " clienti", vuote.length + " clients")}${I(" solo in Anagrafica</button></div>", " to the Client directory only</button></div>")}` : ''}
-      ${rip.length ? `<div class="anag-avviso"><span>${rip.length} ${rip.length === 1 ? I("nome ha", "name has") : 'nomi hanno'}${I(" il cognome ripetuto (es. «", " the surname repeated (e.g. «")}${escapeHtml(rip[0].c.nome)}» diventerebbe «${escapeHtml(rip[0].nuovo)}${I("»). Si cambia solo il nome: schede e foto restano.</span> <button type=\"button\" class=\"primary small\" id=\"anagFixNomi\">Correggi ", "»). Only the name is changed: cards and photos stay.</span> <button type=\"button\" class=\"primary small\" id=\"anagFixNomi\">Correggi ")}${rip.length === 1 ? I("il nome", "the name") : 'i ' + rip.length + ' nomi'}</button></div>` : ''}${I("\n      <div class=\"anag-top\">\n        <input type=\"text\" id=\"anagCerca\" placeholder=\"Cerca per nome, telefono o email…\" value=\"", "\n      <div class=\"anag-top\">\n        <input type=\"text\" id=\"anagCerca\" placeholder=\"Search by name, phone or email…\" value=\"")}${escapeHtml(anagTesto)}${I("\">\n        <button type=\"button\" class=\"ghost small\" id=\"anagNuova\">+ Nuova cliente</button>\n        <button type=\"button\" class=\"ghost small\" id=\"anagCsv\">Scarica elenco (CSV)</button>\n        <button type=\"button\" class=\"ghost small\" id=\"anagImporta\">Importa elenco (CSV)</button>\n        <input type=\"file\" id=\"anagCsvFile\" accept=\".csv,.txt,text/csv,text/plain\" hidden>\n      </div>\n      <div class=\"anag-filtri\">", "\">\n        <button type=\"button\" class=\"ghost small\" id=\"anagNuova\">+ New client</button>\n        <button type=\"button\" class=\"ghost small\" id=\"anagCsv\">Download list (CSV)</button>\n        <button type=\"button\" class=\"ghost small\" id=\"anagImporta\">Import list (CSV)</button>\n        <input type=\"file\" id=\"anagCsvFile\" accept=\".csv,.txt,text/csv,text/plain\" hidden>\n      </div>\n      <div class=\"anag-filtri\">")}${filtri.map(([k, l]) => `<button type="button" class="ghost small${anagFiltro === k ? ' attivo' : ''}" data-anag-filtro="${k}">${l}</button>`).join('')}</div>
+      ${rip.length ? `<div class="anag-avviso"><span>${rip.length} ${rip.length === 1 ? I("nome ha", "name has") : 'nomi hanno'}${I(" il cognome ripetuto (es. «", " the surname repeated (e.g. «")}${escapeHtml(rip[0].c.nome)}» diventerebbe «${escapeHtml(rip[0].nuovo)}${I("»). Si cambia solo il nome: schede e foto restano.</span> <button type=\"button\" class=\"primary small\" id=\"anagFixNomi\">Correggi ", "»). Only the name is changed: cards and photos stay.</span> <button type=\"button\" class=\"primary small\" id=\"anagFixNomi\">Correggi ")}${rip.length === 1 ? I("il nome", "the name") : 'i ' + rip.length + ' nomi'}</button></div>` : ''}${I("\n      <div class=\"anag-top\">\n        <input type=\"text\" id=\"anagCerca\" placeholder=\"Cerca per nome, telefono o email…\" value=\"", "\n      <div class=\"anag-top\">\n        <input type=\"text\" id=\"anagCerca\" placeholder=\"Search by name, phone or email…\" value=\"")}${escapeHtml(anagTesto)}${I("\">\n        <div class=\"mag-menu\">\n          <button type=\"button\" class=\"primary small mag-menu-btn\" aria-haspopup=\"true\" aria-expanded=\"false\">☰ Menu ▾</button>\n          <div class=\"mag-menu-panel\" hidden>\n            <button type=\"button\" class=\"mag-menu-item\" id=\"anagNuova\">+ Nuova cliente</button>\n            <button type=\"button\" class=\"mag-menu-item\" id=\"anagCsv\">Scarica elenco (CSV)</button>\n            <button type=\"button\" class=\"mag-menu-item\" id=\"anagImporta\">Importa elenco (CSV)</button>\n          </div>\n        </div>\n        <input type=\"file\" id=\"anagCsvFile\" accept=\".csv,.txt,text/csv,text/plain\" hidden>\n      </div>\n      <div class=\"anag-filtri\">", "\">\n        <div class=\"mag-menu\">\n          <button type=\"button\" class=\"primary small mag-menu-btn\" aria-haspopup=\"true\" aria-expanded=\"false\">☰ Menu ▾</button>\n          <div class=\"mag-menu-panel\" hidden>\n            <button type=\"button\" class=\"mag-menu-item\" id=\"anagNuova\">+ New client</button>\n            <button type=\"button\" class=\"mag-menu-item\" id=\"anagCsv\">Download list (CSV)</button>\n            <button type=\"button\" class=\"mag-menu-item\" id=\"anagImporta\">Import list (CSV)</button>\n          </div>\n        </div>\n        <input type=\"file\" id=\"anagCsvFile\" accept=\".csv,.txt,text/csv,text/plain\" hidden>\n      </div>\n      <div class=\"anag-filtri\">")}${filtri.map(([k, l]) => `<button type="button" class="ghost small${anagFiltro === k ? ' attivo' : ''}" data-anag-filtro="${k}">${l}</button>`).join('')}</div>
       <p class="anag-conta">${righe.length} ${righe.length === 1 ? I("cliente", "client") : I("clienti", "clients")}</p>
       <div class="anag-selbarra" id="anagSelBarra"></div>
       <div class="anag-tabella-wrap"><table class="anag-tabella"><thead><tr><th class="anag-check-th"><input type="checkbox" id="anagSelectAll" title="${I("Seleziona tutte", "Select all")}"></th>${cols.map(([k, l]) => `<th data-anag-ord="${k}">${l}${frecce(k)}</th>`).join('')}<th></th></tr></thead><tbody>
