@@ -2151,7 +2151,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   }
   function I(it, en) { return linguaCorrente() === 'it' ? it : en; }
   const __T0 = performance.now(); const __marks = {};
-  const APP_BUILD = "2026-12-09.245-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
+  const APP_BUILD = "2026-12-19.246-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
   const STORAGE_KEY = "schedario-colore:clienti"; // usata solo per leggere, una volta sola, eventuali dati rimasti da una versione precedente
 
   // --- Schermata "Chi sei?" -----------------------------------------------------
@@ -12457,6 +12457,82 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   window.__salPage = k => { const t = document.getElementById('salPageTitolo'); if (t) t.textContent = titoli[k] || ''; if (vai[k]) vai[k](); };
   const mappa = { attesaEntry: 'attesa', compleanniEntry: 'compleanni', incassiEntry: 'incassi' };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-entry]'); const k = b && mappa[b.dataset.entry]; if (k) { e.stopPropagation(); if (k === 'incassi') { sezione = 'incassi'; bozza = null; } H.apri(k); } }, true);
+})();
+</script>
+<script>
+/* Chiedi (Erica, 19/12): aiuto sull'uso dell'app. Senza AI risponde con la guida qui sotto; se c'e' un servizio AI collegato (window.__chiediAI) risponde in modo libero usando la stessa guida. */
+(function () {
+  const H = window.__salone; if (!H) return;
+  const I = H.I, esc = H.esc;
+  const GUIDA = [
+    ['Aprire le sezioni', 'home sezioni aprire menu tecnico tricologo indietro', "Dalla Home scegli Tecnico o Tricologo in alto; le sezioni in comune (Magazzino, Anagrafica clienti, Catalogo, Lista d'attesa, Compleanni, Incassi...) sono i tasti in fondo. Ogni sezione ha in alto il tasto ← Indietro che riporta alla Home."],
+    ['Nuova scheda cliente', 'nuova scheda cliente creare aggiungere scheda colore', 'In alto tocca "+ Nuova scheda", scrivi il nome della cliente (se è già in Anagrafica compare il suggerimento) e compila la scheda. Si salva da sola.'],
+    ['Anagrafica clienti', 'anagrafica clienti telefono consenso nascita ricontattare rubrica', 'In Anagrafica trovi tutte le clienti con telefono, data di nascita e consenso. Il tasto Menu in alto permette di aggiungere una cliente nuova, scaricare l\'elenco (CSV) o importarlo. I filtri mostrano chi è da ricontattare o senza consenso.'],
+    ['Magazzino: aggiungere prodotti', 'magazzino prodotto aggiungere scorta quantità prezzo fornitore marca', 'In Magazzino tocca "+ Aggiungi prodotto" e scrivi nome, marca o fornitore, prezzo, quantità e scorta minima. I prodotti sotto la scorta minima ti vengono segnalati.'],
+    ['Magazzino: importare una fattura', 'importare fattura xml carico magazzino fornitore', 'In Magazzino apri il Menu → Importa da fattura e scegli il file XML della fattura del fornitore. Controlli le righe, togli la spunta a quelle che non sono prodotti e confermi: le quantità si sommano al magazzino.'],
+    ['Fatture caricate', 'fatture caricate recuperare riscaricare xml fattura importata', 'In Magazzino → Menu → Fatture caricate trovi le fatture già importate (da quando è stata aggiunta la funzione). Con Apri vedi le righe e puoi scaricare il file originale. Se importi due volte la stessa fattura, ti avvisa.'],
+    ['Lista riordini', 'riordino riordini ordinare sotto scorta fornitore pdf', 'In Magazzino → Menu → Lista riordini scarichi l\'elenco dei prodotti sotto scorta, diviso per fornitore.'],
+    ['Agenda e appuntamenti', 'agenda appuntamento prenotare turni ferie operatrice orari', "Nell'Agenda tocchi un orario libero per creare un appuntamento. Con \"Turni di lavoro\" imposti gli orari di ogni operatrice e con \"Ferie/permesso\" segni le assenze."],
+    ['Prenotazione online', 'prenotazione online link prenota clienti sito whatsapp', 'La pagina di prenotazione online è un link che puoi mandare alle clienti o mettere sul sito: scelgono servizio, operatrice, giorno e orario. Le prenotazioni arrivano nell\'Agenda.'],
+    ["Lista d'attesa", "lista attesa posto libero cliente aspetta whatsapp", "Nella sezione Lista d'attesa scrivi chi cerca un posto (nome, telefono, servizio, quando). Quando si libera un orario tocchi \"Scrivi su WhatsApp\" e il messaggio è già pronto."],
+    ['Compleanni', 'compleanni compleanno auguri nascita whatsapp', 'Nella sezione Compleanni vedi chi compie gli anni nei prossimi 30 giorni (serve la data di nascita in Anagrafica). Un tocco apre gli auguri su WhatsApp.'],
+    ['Incassi', 'incassi incasso totale mese registrare guadagno', 'In Incassi registri importo, servizio e data. Vedi il totale del mese, quanto è venuto da ogni servizio e puoi scorrere i mesi con le frecce.'],
+    ['Scontrini', 'scontrino scontrini contanti carta registro', 'Nella scheda Scontrini (dentro Incassi) registri ogni pagamento con importo, cliente facoltativa e metodo (contanti, carta, altro). Ogni scontrino entra da solo negli incassi. È un registro interno: non sostituisce lo scontrino fiscale.'],
+    ['Preventivi', 'preventivo preventivi offerta prezzo cliente pdf whatsapp', 'Nella scheda Preventivi crei un preventivo con più righe, lo mandi su WhatsApp o lo stampi in PDF. Se la cliente accetta tocchi "Accettato → scontrino".'],
+    ['Social e contenuti', 'social instagram post reel storia foto video contenuti', 'Nella sezione Social e contenuti carichi le foto e l\'app prepara post, storie o reel con gli stili Elegante, Moderno o Colorato; poi li condividi dal telefono.'],
+    ['Tricologia', 'tricologia tricologo scheda capelli cuoio capelluto', 'Il Tricologo ha le sue schede, separate dalle schede tecniche. Dalla Home scegli Tricologo. Sono dati sulla salute: servono il consenso scritto della cliente.'],
+    ['Backup', 'backup esporta importa salvare dati copia', 'In alto "Esporta backup" salva una copia di tutti i dati sul dispositivo; "Importa backup" li ripristina. I dati sono comunque salvati in automatico online.'],
+    ['Impostazioni, lingua e paese', 'impostazioni lingua paese operatrici stile nome salone', 'Con l\'icona a forma di ingranaggio in alto apri le Impostazioni: lingua, paese (formato di date e valuta), operatrici e altre scelte.'],
+    ['Installare l\'app', 'installare icona schermata home iphone ipad android app', 'Apri il link dell\'app nel browser, poi: su iPhone/iPad tocca Condividi → "Aggiungi alla schermata Home"; su Android apri il menu del browser → "Installa app" o "Aggiungi a schermata Home".'],
+    ['Cerca nell\'app', 'cerca ricerca trovare cliente prodotto', 'Il tasto "Cerca nell\'app" cerca in tutte le sezioni insieme: clienti, magazzino, note.'],
+  ];
+  const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ');
+  const stop = new Set(['come', 'faccio', 'posso', 'che', 'cosa', 'dove', 'per', 'una', 'uno', 'degli', 'delle', 'del', 'della', 'nel', 'nella', 'sul', 'sulla', 'mio', 'mia', 'fare', 'si', 'il', 'la', 'le', 'lo', 'un', 'di', 'da', 'in', 'a', 'e', 'o', 'ho', 'devo', 'voglio', 'what', 'how', 'the', 'do']);
+  function locale(q) {
+    const parole = norm(q).split(' ').filter(w => w.length > 2 && !stop.has(w));
+    const punteggi = GUIDA.map(([t, k, a]) => { const hay = norm(t + ' ' + k); let s = 0; parole.forEach(w => { if (hay.includes(w)) s += 1 + (norm(t).includes(w) ? 1 : 0); }); return { t, a, s }; }).filter(x => x.s > 0).sort((x, y) => y.s - x.s);
+    if (!punteggi.length) return I('Non ho trovato una risposta precisa. Prova con altre parole (es. "magazzino", "fattura", "prenotazione") oppure scrivi alla persona che ti segue.', 'I could not find a precise answer. Try other words (e.g. "stock", "invoice", "booking").');
+    return punteggi.filter((x, i) => i === 0 || x.s >= punteggi[0].s * 0.8).slice(0, 2).map(x => '<strong>' + esc(x.t) + '</strong><br>' + esc(x.a)).join('<br><br>');
+  }
+  const css = document.createElement('style');
+  css.textContent = `
+  #chiediBtn { position: fixed; right: 16px; bottom: 16px; z-index: 900; border: 1px solid var(--line); background: var(--berry); color: #fff; border-radius: 999px; padding: 11px 18px; font: inherit; font-size: 15px; box-shadow: 0 6px 18px rgba(0,0,0,.22); cursor: pointer; }
+  #chiediPanel { position: fixed; right: 12px; bottom: 70px; z-index: 901; width: min(380px, calc(100vw - 24px)); max-height: 70vh; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,.25); overflow: hidden; }
+  #chiediPanel[hidden] { display: none; }
+  #chiediPanel .ch-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  #chiediPanel .ch-log { padding: 12px 14px; overflow: auto; flex: 1; font-size: 14.5px; line-height: 1.45; }
+  #chiediPanel .ch-q { background: var(--berry); color: #fff; border-radius: 14px 14px 4px 14px; padding: 8px 12px; margin: 8px 0 8px 36px; }
+  #chiediPanel .ch-a { background: var(--paper); border-radius: 14px 14px 14px 4px; padding: 9px 12px; margin: 8px 24px 8px 0; }
+  #chiediPanel .ch-sug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #chiediPanel .ch-sug button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+  #chiediPanel form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
+  #chiediPanel input { flex: 1; min-width: 0; }
+  .sal-hint { font-size: 12px; color: var(--ink-soft); padding: 0 14px 8px; }
+  `;
+  document.head.appendChild(css);
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'chiediBtn'; btn.textContent = I('✦ Chiedi ad Aria', '✦ Ask Aria'); document.body.appendChild(btn);
+  const panel = document.createElement('div'); panel.id = 'chiediPanel'; panel.hidden = true;
+  panel.innerHTML = '<div class="ch-top"><span>' + I('Aria · il tuo aiuto', 'Aria · your helper') + '</span><button type="button" class="ghost small" id="chiediX" aria-label="Close">×</button></div><div class="ch-log" id="chiediLog"></div><form id="chiediForm"><input type="text" id="chiediIn" placeholder="' + I('Come posso…?', 'How can I…?') + '" autocomplete="off"><button type="submit" class="primary small">' + I('Chiedi', 'Ask') + '</button></form>';
+  document.body.appendChild(panel);
+  const log = () => document.getElementById('chiediLog');
+  const msg = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; log().appendChild(d); log().scrollTop = log().scrollHeight; return d; };
+  function benvenuto() {
+    log().innerHTML = '';
+    msg('ch-a', I('Ciao, sono Aria! Chiedimi come si fa una cosa nell\'app. Per esempio:', 'Hi, I\'m Aria! Ask me how to do something in the app. For example:') + '<div class="ch-sug">' + [I('Come importo una fattura?', 'How do I import an invoice?'), I('Come faccio un preventivo?', 'How do I make a quote?'), I('Dove vedo gli incassi?', 'Where do I see takings?')].map(q => '<button type="button">' + esc(q) + '</button>').join('') + '</div>');
+    log().querySelectorAll('.ch-sug button').forEach(b => b.addEventListener('click', () => chiedi(b.textContent)));
+  }
+  async function chiedi(q) {
+    q = (q || '').trim(); if (!q) return; msg('ch-q', esc(q)); document.getElementById('chiediIn').value = '';
+    const att = msg('ch-a', '…');
+    let ris = '';
+    if (typeof window.__chiediAI === 'function') {
+      try { const t = await window.__chiediAI(q, GUIDA.map(g => '## ' + g[0] + '\n' + g[2]).join('\n\n')); ris = esc(t).replace(/\n/g, '<br>'); } catch (e) { ris = ''; }
+    }
+    att.innerHTML = ris || locale(q); log().scrollTop = log().scrollHeight;
+  }
+  btn.addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) { if (!log().children.length) benvenuto(); setTimeout(() => document.getElementById('chiediIn').focus(), 50); } });
+  document.getElementById('chiediX').addEventListener('click', () => { panel.hidden = true; });
+  document.getElementById('chiediForm').addEventListener('submit', e => { e.preventDefault(); chiedi(document.getElementById('chiediIn').value); });
 })();
 </script>
 </body>
