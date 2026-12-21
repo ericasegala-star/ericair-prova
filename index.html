@@ -1676,6 +1676,15 @@
   .mag-fatture-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
   .mag-fatture-meta { margin: 4px 0 10px; color: var(--ink-soft); font-size: 14px; }
   .mag-fatture-warn { background: #FFF4E0; border-left: 4px solid #D9A441; padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: 14px; color: #5B4310; }
+/* Servizi: descrizione e foto (si vedono nella prenotazione online) */
+  .servizio-field-desc { flex: 1 1 100%; width: 100%; }
+  .servizio-field-desc textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+  .servizio-foto-lista { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .servizio-foto { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .servizio-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .servizio-foto-del { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+  .servizio-foto-add { display: inline-flex; align-items: center; justify-content: center; width: 84px; height: 84px; border: 1px dashed var(--berry); border-radius: 10px; color: var(--berry); cursor: pointer; font-size: 14px; }
+
 /* Grafica uniforme (Erica, 9/12): stessi angoli, stessi campi, stessi tasti in tutta l'app. */
 :root { --radius: 8px; }
 button.ghost.small, button.ghost:not(.small):not(.icon-btn) { border-color: var(--line); }
@@ -2151,7 +2160,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   }
   function I(it, en) { return linguaCorrente() === 'it' ? it : en; }
   const __T0 = performance.now(); const __marks = {};
-  const APP_BUILD = "2026-12-19.246-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
+  const APP_BUILD = "2026-12-21.247-neutra"; // numero di versione, mostrato in basso: serve a verificare che si stia usando l'ultima versione pubblicata
   const STORAGE_KEY = "schedario-colore:clienti"; // usata solo per leggere, una volta sola, eventuali dati rimasti da una versione precedente
 
   // --- Schermata "Chi sei?" -----------------------------------------------------
@@ -2467,6 +2476,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   // colore per riconoscerlo a vista nell'agenda. Una "combo" somma i tempi di più servizi
   // semplici (comboDi: i loro id) invece di averne propri.
   let serviziCache = { servizi: [] };
+  let serviziFotoCache = {}; // id servizio -> elenco di foto (immagini piccole) mostrate nella pagina di prenotazione
   // "Scheda generica": modulo generico (non legato a un marchio), separato dalla scheda cliente.
   let schedeGenericheCache = { schede: [] };
   // Agenda: appuntamenti condivisi tra tutte (stessa logica del Magazzino).
@@ -2784,6 +2794,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
       serviziCache.servizi = (doc.exists && doc.data() && doc.data().servizi) || [];
       hideStorageError();
       if (viewingServizi) renderSheet();
+      db.doc('app/serviziFoto').get().then(fd => { serviziFotoCache = (fd.exists && fd.data() && fd.data().foto) || {}; if (viewingServizi) renderSheet(); }).catch(() => {});
     }).catch(() => { /* resta quello che c'era: si riprova riaprendo la sezione */ });
   }
   function saveServizi() {
@@ -2791,6 +2802,12 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     return db.doc('app/servizi').set({ servizi: serviziCache.servizi })
       .then(() => { hideStorageError(); pubblicaDisponibilitaOnline(); return true; })
       .catch(() => { showStorageError(I("Non sono riuscita a salvare i servizi. Riprova tra poco.", "Couldn’t save the services. Try again in a moment.")); return false; });
+  }
+  function saveServiziFoto() {
+    if (!db) { showStorageError(); return Promise.resolve(false); }
+    return db.doc('app/serviziFoto').set({ foto: serviziFotoCache })
+      .then(() => { hideStorageError(); pubblicaDisponibilitaOnline(); return true; })
+      .catch(() => { showStorageError(I("Non sono riuscita a salvare le foto. Riprova tra poco.", "Could not save the photos. Try again shortly.")); return false; });
   }
   function getServizio(id) { return serviziCache.servizi.find(s => s.id === id) || null; }
   // Nome da mostrare per un servizio: se non è stato scritto un nome per la combo (capita spesso:
@@ -2857,6 +2874,7 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
   }
   function eliminaServizio(id) {
     serviziCache.servizi = serviziCache.servizi.filter(s => s.id !== id);
+    if (serviziFotoCache[id]) { delete serviziFotoCache[id]; saveServiziFoto(); }
     // Una combo che citava questo servizio lo perde semplicemente dalla somma (non si elimina
     // la combo stessa: resta con gli altri servizi che la compongono).
     serviziCache.servizi.forEach(s => { if (s.comboDi) s.comboDi = s.comboDi.filter(id2 => id2 !== id); });
@@ -3228,9 +3246,11 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
     const occupati = agendaCache.appuntamenti
       .filter(a => a.data >= oggi)
       .map(a => ({ data: a.data, ora: a.ora, operatore: a.operatore, durataMin: appuntamentoDurataLavorazione(a) })); // solo la lavorazione: nel tempo di posa si è libere, come in agenda
+    let budgetFoto = 650000; // il documento pubblico ha un limite di dimensione: le foto entrano finché c'è posto
     const serviziOnline = serviziCache.servizi.filter(s => s.prenotabileOnline).map(s => {
       const tempi = servizioTempi(s);
-      return { id: s.id, nome: nomeServizio(s), durataMin: durataServizioMin(s), tempoLavorazione: tempi.lavorazione, tempoPosa: tempi.posa, prezzoTxt: servizioPrezzoTxt(s) };
+      const foto = (serviziFotoCache[s.id] || []).filter(f => { if (f.length > budgetFoto) return false; budgetFoto -= f.length; return true; });
+      return { descrizione: String(s.descrizione || '').slice(0, 600), foto, id: s.id, nome: nomeServizio(s), durataMin: durataServizioMin(s), tempoLavorazione: tempi.lavorazione, tempoPosa: tempi.posa, prezzoTxt: servizioPrezzoTxt(s) };
     });
     const assenzePubbliche = assenzeCache.assenze
       .filter(a => a.dataFine >= oggi)
@@ -9292,6 +9312,12 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
             ${t('serv.mostraOnline', I("Mostra nella pagina di prenotazione online", "Show on the online booking page"))}
           </label>
         </div>
+        <div class="field servizio-field-desc">
+          <label>${I("Cos'è questo trattamento (si vede quando si prenota)", "What is this treatment (shown when booking)")}</label>
+          <textarea class="servizio-input" data-id="${s.id}" data-field="descrizione" rows="3" maxlength="600" placeholder="${I("Descrivi il trattamento con parole semplici: a cosa serve, quanto dura l'effetto...", "Describe the treatment in simple words: what it is for, how long it lasts...")}">${escapeHtml(s.descrizione || '')}</textarea>
+          <div class="servizio-foto-lista">${(serviziFotoCache[s.id] || []).map((f, i) => `<span class="servizio-foto"><img src="${f}" alt=""><button type="button" class="servizio-foto-del" data-id="${s.id}" data-i="${i}" aria-label="x">×</button></span>`).join('')}${(serviziFotoCache[s.id] || []).length < 3 ? `<label class="servizio-foto-add">${I("+ Foto", "+ Photo")}<input type="file" accept="image/*" multiple hidden class="servizio-foto-input" data-id="${s.id}"></label>` : ''}</div>
+          <p class="hint">${I("Fino a 3 foto. Si vedono nella pagina di prenotazione online, solo se il servizio è segnato come prenotabile online.", "Up to 3 photos. They appear on the online booking page, only if the service is set as bookable online.")}</p>
+        </div>
         <div class="servizio-row-actions">
           <button type="button" class="magazzino-delete servizio-delete" data-id="${s.id}">${t('agenda.elimina', I("Elimina", "Delete"))}</button>
         </div>
@@ -9351,6 +9377,22 @@ input[type=text], input[type=search], input[type=tel], input[type=email], input[
         saveServizi();
         pubblicaDisponibilitaOnline();
       });
+    });
+
+    document.querySelectorAll('.servizio-foto-input').forEach(inp => {
+      inp.addEventListener('change', async () => {
+        const id = inp.dataset.id; const lista = serviziFotoCache[id] = serviziFotoCache[id] || [];
+        for (const file of Array.from(inp.files || [])) {
+          if (lista.length >= 3) break;
+          try { lista.push(await resizeImage(file, 480, 0.6)); } catch (e) { /* foto non leggibile: si salta */ }
+        }
+        const tot = Object.values(serviziFotoCache).reduce((n, a) => n + a.join('').length, 0);
+        if (tot > 900000) { lista.pop(); notifyTop(I("Troppe foto in tutto: toglie qualcosa prima di aggiungerne altre.", "Too many photos overall: remove some before adding more."), true); }
+        saveServiziFoto(); renderSheet();
+      });
+    });
+    document.querySelectorAll('.servizio-foto-del').forEach(b => {
+      b.addEventListener('click', () => { const l = serviziFotoCache[b.dataset.id] || []; l.splice(+b.dataset.i, 1); if (!l.length) delete serviziFotoCache[b.dataset.id]; saveServiziFoto(); renderSheet(); });
     });
 
     document.querySelectorAll('.servizio-delete').forEach(btn => {

@@ -127,6 +127,13 @@ button.primary {
 .conferma { background: rgba(243,228,234,.6); }
 .errore { background: rgba(251,234,234,.7); }
 .contatti a { box-shadow: 0 6px 16px rgba(122,59,86,.3), inset 0 1px 0 rgba(255,255,255,.45); }
+  /* Descrizione e foto del servizio scelto */
+  .desc-servizio { margin-top: 12px; font-size: 15px; line-height: 1.5; }
+  .desc-servizio p { margin: 0 0 10px; white-space: pre-line; }
+  .desc-foto { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .desc-foto img { height: 120px; width: auto; border-radius: 14px; cursor: zoom-in; flex: 0 0 auto; }
+  #lightbox { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  #lightbox img { max-width: 100%; max-height: 100%; border-radius: 14px; }
 </style>
 </head>
 <body>
@@ -161,6 +168,7 @@ button.primary {
     <fieldset>
       <legend>Servizio</legend>
       <select id="selServizio"><option value="">— scegli —</option></select>
+      <div id="descServizio" class="desc-servizio" hidden></div>
     </fieldset>
 
     <fieldset>
@@ -547,6 +555,25 @@ button.primary {
     document.getElementById('btnInvia').disabled = !(servizioScelto && operatoreScelto && slotScelto && nome && telefono && consenso);
   }
 
+  function mostraDescrizioneServizio() {
+    const box = document.getElementById('descServizio'); if (!box) return;
+    box.textContent = '';
+    const sv = servizioScelto;
+    if (!sv || (!sv.descrizione && !(sv.foto || []).length)) { box.hidden = true; return; }
+    if (sv.descrizione) { const p = document.createElement('p'); p.textContent = sv.descrizione; box.appendChild(p); }
+    if ((sv.foto || []).length) {
+      const g = document.createElement('div'); g.className = 'desc-foto';
+      sv.foto.forEach(src => {
+        if (typeof src !== 'string' || src.indexOf('data:image/') !== 0) return;
+        const im = document.createElement('img'); im.src = src; im.alt = sv.nome || '';
+        im.addEventListener('click', () => { const lb = document.createElement('div'); lb.id = 'lightbox'; const big = document.createElement('img'); big.src = src; lb.appendChild(big); lb.addEventListener('click', () => lb.remove()); document.body.appendChild(lb); });
+        g.appendChild(im);
+      });
+      box.appendChild(g);
+    }
+    box.hidden = false;
+  }
+
   function inizializza() {
     const selServizio = document.getElementById('selServizio');
     (disp.servizi || []).forEach(s => {
@@ -556,6 +583,7 @@ button.primary {
     });
     selServizio.addEventListener('change', () => {
       servizioScelto = (disp.servizi || []).find(s => s.id === selServizio.value) || null;
+      mostraDescrizioneServizio();
       aggiornaOrari();
     });
 
